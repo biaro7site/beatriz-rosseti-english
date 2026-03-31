@@ -19,7 +19,7 @@ export default async function AgendamentoPage() {
       <SectionHeading
         eyebrow="Agendamento"
         title="Escolha a data da sua primeira aula com a Beatriz."
-        description="Veja os horários disponíveis, preencha seus dados e envie a reserva. O status começa como em processamento e muda para confirmado após o pagamento."
+        description="Veja os horários organizados por dia, escolha um bloco livre de 1 hora e envie sua reserva. O horário fica em processamento até a confirmação do pagamento."
       />
       <div className="mt-10">
         {loggedIn ? (

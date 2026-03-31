@@ -50,8 +50,8 @@ export default function AulaExperimentalPage() {
           </div>
           <Link href="/agendamento" className="mt-6 inline-flex text-sm font-medium text-[--brand-700]">
             {locale === "pt"
-              ? "Ou clique aqui para abrir o calendário de agendamento"
-              : "Or click here to open the booking calendar"}
+              ? "Ou clique aqui para abrir a agenda com horários disponíveis"
+              : "Or click here to open the schedule with available time slots"}
           </Link>
         </div>
         <Card>
