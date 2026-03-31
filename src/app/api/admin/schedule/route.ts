@@ -13,11 +13,15 @@ import { getStudentAuthState, STUDENT_REFRESH_COOKIE, STUDENT_SESSION_COOKIE } f
 
 const slotSchema = z.object({
   startsAt: z.string().datetime(),
+  availabilityStatus: z.enum(["available", "blocked"]).optional(),
+  blockedNote: z.string().nullable().optional(),
 });
 
 const slotUpdateSchema = z.object({
   slotId: z.string().min(1),
-  startsAt: z.string().datetime(),
+  startsAt: z.string().datetime().optional(),
+  availabilityStatus: z.enum(["available", "blocked"]).optional(),
+  blockedNote: z.string().nullable().optional(),
 });
 
 const slotDeleteSchema = z.object({
@@ -58,7 +62,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, message: "Horário inválido." }, { status: 400 });
   }
 
-  await addScheduleSlot(parsed.data.startsAt);
+  await addScheduleSlot({
+    startsAt: parsed.data.startsAt,
+    availabilityStatus: parsed.data.availabilityStatus,
+    blockedNote: parsed.data.blockedNote,
+  });
   const schedule = await listSchedule();
   return NextResponse.json({ ok: true, schedule });
 }
@@ -82,7 +90,11 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ ok: false, message: "Atualização inválida." }, { status: 400 });
   }
 
-  await editScheduleSlot(parsedSlot.data.slotId, parsedSlot.data.startsAt);
+  await editScheduleSlot(parsedSlot.data.slotId, {
+    startsAt: parsedSlot.data.startsAt,
+    availabilityStatus: parsedSlot.data.availabilityStatus,
+    blockedNote: parsedSlot.data.blockedNote,
+  });
   const schedule = await listSchedule();
   return NextResponse.json({ ok: true, schedule });
 }

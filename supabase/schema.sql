@@ -76,6 +76,8 @@ create table if not exists public.lesson_history (
 create table if not exists public.schedule_slots (
   id uuid primary key default gen_random_uuid(),
   starts_at timestamptz not null unique,
+  availability_status text not null default 'available' check (availability_status in ('available', 'blocked')),
+  blocked_note text,
   created_at timestamptz not null default now()
 );
 
@@ -88,8 +90,19 @@ create table if not exists public.bookings (
   phone text not null,
   payment_method text not null,
   status text not null default 'processing' check (status in ('processing', 'confirmed', 'cancelled')),
+  expires_at timestamptz,
   created_at timestamptz not null default now()
 );
+
+create table if not exists public.admin_notes (
+  id uuid primary key default gen_random_uuid(),
+  content text not null,
+  created_at timestamptz not null default now()
+);
+
+alter table public.schedule_slots add column if not exists availability_status text not null default 'available';
+alter table public.schedule_slots add column if not exists blocked_note text;
+alter table public.bookings add column if not exists expires_at timestamptz;
 
 alter table public.leads enable row level security;
 alter table public.contacts enable row level security;
@@ -101,6 +114,7 @@ alter table public.tasks enable row level security;
 alter table public.lesson_history enable row level security;
 alter table public.schedule_slots enable row level security;
 alter table public.bookings enable row level security;
+alter table public.admin_notes enable row level security;
 
 create policy "Public can insert leads"
 on public.leads for insert to anon, authenticated
@@ -141,3 +155,7 @@ using (true);
 create policy "Public can insert bookings"
 on public.bookings for insert to anon, authenticated
 with check (true);
+
+create policy "Authenticated users can read notes"
+on public.admin_notes for select to authenticated
+using (true);

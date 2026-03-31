@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -9,7 +9,9 @@ import { Input } from "@/components/ui/input";
 type ScheduleItem = {
   id: string;
   startsAt: string;
-  status: "available" | "processing" | "confirmed" | "cancelled";
+  status: "available" | "blocked" | "processing" | "confirmed";
+  availabilityStatus: "available" | "blocked";
+  blockedNote: string | null;
   booking: null | {
     id: string;
     firstName: string;
@@ -18,6 +20,7 @@ type ScheduleItem = {
     phone: string;
     paymentMethod: string;
     status: "processing" | "confirmed" | "cancelled";
+    expiresAt: string | null;
     createdAt: string;
   };
 };
@@ -27,6 +30,8 @@ const paymentMethods = [
   { value: "transferencia", label: "Transferência" },
   { value: "cartao", label: "Cartão" },
 ] as const;
+
+type PaymentMethod = (typeof paymentMethods)[number]["value"];
 
 function formatDate(dateString: string) {
   return new Intl.DateTimeFormat("pt-BR", {
@@ -54,7 +59,7 @@ export function PublicBookingCalendar() {
     lastName: string;
     email: string;
     phone: string;
-    paymentMethod: string;
+    paymentMethod: PaymentMethod;
   }>({
     firstName: "",
     lastName: "",
@@ -88,7 +93,7 @@ export function PublicBookingCalendar() {
     return Array.from(groups.entries());
   }, [schedule]);
 
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (!selectedSlotId) {
@@ -138,6 +143,7 @@ export function PublicBookingCalendar() {
         <p className="mt-4 max-w-2xl text-sm leading-7 text-[--foreground-muted]">
           Depois de preencher o formulário, o horário fica como <strong>em processamento</strong>.
           Quando o pagamento for confirmado, a Beatriz altera o status para <strong>confirmado</strong>.
+          Se o pagamento não for concluído em até 2 dias, o horário volta a ficar livre.
         </p>
 
         <div className="mt-8 space-y-5">
@@ -224,7 +230,10 @@ export function PublicBookingCalendar() {
             <select
               value={form.paymentMethod}
               onChange={(event) =>
-                setForm((current) => ({ ...current, paymentMethod: event.target.value }))
+                setForm((current) => ({
+                  ...current,
+                  paymentMethod: event.target.value as PaymentMethod,
+                }))
               }
               className="flex h-12 w-full rounded-[1.5rem] border border-[--border] bg-white px-4 text-sm text-[--foreground] outline-none transition focus:border-[--brand-400]"
             >
