@@ -5,6 +5,7 @@ import { addBooking, listSchedule } from "@/lib/schedule-service";
 
 const bookingSchema = z.object({
   slotId: z.string().min(1),
+  startsAt: z.string().datetime().optional(),
   firstName: z.string().min(2),
   lastName: z.string().min(2),
   email: z.email(),

@@ -1,6 +1,14 @@
 "use client";
 
-import { CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Clock3, CreditCard, Lock } from "lucide-react";
+import {
+  CalendarDays,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Clock3,
+  CreditCard,
+  Lock,
+} from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -59,7 +67,9 @@ const TIME_FORMAT = new Intl.DateTimeFormat("pt-BR", {
 const WEEK_DAYS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
 
 function getDayKey(date: Date) {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(
+    date.getDate(),
+  ).padStart(2, "0")}`;
 }
 
 function getDateFromKey(dayKey: string) {
@@ -95,7 +105,7 @@ function getMonthDays(baseMonth: Date) {
 
 export function PublicBookingCalendar() {
   const [schedule, setSchedule] = useState<ScheduleItem[]>([]);
-  const [selectedSlotId, setSelectedSlotId] = useState<string>("");
+  const [selectedSlotId, setSelectedSlotId] = useState("");
   const [selectedDayKey, setSelectedDayKey] = useState<string | null>(null);
   const [visibleMonth, setVisibleMonth] = useState(() => {
     const now = new Date();
@@ -168,7 +178,9 @@ export function PublicBookingCalendar() {
 
   function selectDay(dayKey: string) {
     setSelectedDayKey(dayKey);
-    const firstAvailableSlot = (groupedByDay.get(dayKey) ?? []).find((slot) => slot.status === "available");
+    const firstAvailableSlot = (groupedByDay.get(dayKey) ?? []).find(
+      (slot) => slot.status === "available",
+    );
     setSelectedSlotId(firstAvailableSlot?.id ?? "");
     setStatus(null);
   }
@@ -176,7 +188,7 @@ export function PublicBookingCalendar() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (!selectedSlotId) {
+    if (!selectedSlotId || !selectedSlot) {
       setStatus("Selecione um horário disponível.");
       return;
     }
@@ -189,6 +201,7 @@ export function PublicBookingCalendar() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         slotId: selectedSlotId,
+        startsAt: selectedSlot.startsAt,
         ...form,
       }),
     });
@@ -260,7 +273,9 @@ export function PublicBookingCalendar() {
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-3">
                 <CalendarDays className="h-5 w-5 text-[--brand-700]" />
-                <p className="text-sm uppercase tracking-[0.22em] text-[--foreground-soft]">Calendário mensal</p>
+                <p className="text-sm uppercase tracking-[0.22em] text-[--foreground-soft]">
+                  Calendário mensal
+                </p>
               </div>
               <div className="flex items-center gap-2">
                 <button
@@ -287,7 +302,10 @@ export function PublicBookingCalendar() {
 
             <div className="mt-6 grid grid-cols-7 gap-3">
               {WEEK_DAYS.map((day) => (
-                <div key={day} className="text-center text-xs uppercase tracking-[0.18em] text-[--foreground-soft]">
+                <div
+                  key={day}
+                  className="text-center text-xs uppercase tracking-[0.18em] text-[--foreground-soft]"
+                >
                   {day}
                 </div>
               ))}
@@ -322,7 +340,9 @@ export function PublicBookingCalendar() {
                     onClick={() => slots.length > 0 && selectDay(dayKey)}
                     disabled={slots.length === 0}
                     className={`min-h-[88px] rounded-[1.5rem] border p-3 text-left transition ${
-                      slots.length > 0 ? "hover:-translate-y-1 hover:shadow-[0_18px_40px_-32px_rgba(17,24,39,0.4)]" : "cursor-not-allowed"
+                      slots.length > 0
+                        ? "hover:-translate-y-1 hover:shadow-[0_18px_40px_-32px_rgba(17,24,39,0.4)]"
+                        : "cursor-not-allowed"
                     } ${tone} ${isSelected ? "ring-2 ring-[--brand-500]" : ""}`}
                   >
                     <p className="text-lg font-semibold">{day.getDate()}</p>
@@ -346,7 +366,9 @@ export function PublicBookingCalendar() {
           <Card>
             <div className="flex items-center justify-between gap-4">
               <div>
-                <p className="text-sm uppercase tracking-[0.22em] text-[--foreground-soft]">Horários do dia</p>
+                <p className="text-sm uppercase tracking-[0.22em] text-[--foreground-soft]">
+                  Horários do dia
+                </p>
                 <h3 className="mt-3 font-serif text-3xl text-[--foreground]">
                   {selectedDayKey ? DATE_LABEL.format(getDateFromKey(selectedDayKey)) : "Escolha um dia"}
                 </h3>
@@ -383,7 +405,9 @@ export function PublicBookingCalendar() {
                       onClick={() => isAvailable && setSelectedSlotId(slot.id)}
                       disabled={!isAvailable}
                       className={`rounded-[1.5rem] border p-4 text-left transition ${
-                        isAvailable ? "hover:-translate-y-1 hover:shadow-[0_18px_40px_-32px_rgba(17,24,39,0.4)]" : "cursor-not-allowed"
+                        isAvailable
+                          ? "hover:-translate-y-1 hover:shadow-[0_18px_40px_-32px_rgba(17,24,39,0.4)]"
+                          : "cursor-not-allowed"
                       } ${tone} ${isSelected ? "ring-2 ring-[--brand-500]" : ""}`}
                     >
                       <p className="text-lg font-semibold">{TIME_FORMAT.format(new Date(slot.startsAt))}</p>
@@ -410,14 +434,16 @@ export function PublicBookingCalendar() {
         </div>
 
         <div className="space-y-6">
-          <Card className="sticky top-24">
+          <Card>
             <h3 className="font-serif text-3xl text-[--foreground]">Finalizar reserva</h3>
             <p className="mt-3 text-sm leading-7 text-[--foreground-muted]">
               Preencha seus dados para enviar a solicitação e manter o horário bloqueado até a confirmação.
             </p>
 
             <div className="mt-5 rounded-[1.5rem] bg-[--surface] p-4">
-              <p className="text-sm uppercase tracking-[0.18em] text-[--foreground-soft]">Horário escolhido</p>
+              <p className="text-sm uppercase tracking-[0.18em] text-[--foreground-soft]">
+                Horário escolhido
+              </p>
               {selectedSlot ? (
                 <div className="mt-3">
                   <p className="font-serif text-2xl text-[--foreground]">
@@ -439,12 +465,16 @@ export function PublicBookingCalendar() {
                 <Input
                   placeholder="Nome"
                   value={form.firstName}
-                  onChange={(event) => setForm((current) => ({ ...current, firstName: event.target.value }))}
+                  onChange={(event) =>
+                    setForm((current) => ({ ...current, firstName: event.target.value }))
+                  }
                 />
                 <Input
                   placeholder="Sobrenome"
                   value={form.lastName}
-                  onChange={(event) => setForm((current) => ({ ...current, lastName: event.target.value }))}
+                  onChange={(event) =>
+                    setForm((current) => ({ ...current, lastName: event.target.value }))
+                  }
                 />
               </div>
               <div className="grid gap-4 md:grid-cols-2">
@@ -452,12 +482,16 @@ export function PublicBookingCalendar() {
                   placeholder="E-mail"
                   type="email"
                   value={form.email}
-                  onChange={(event) => setForm((current) => ({ ...current, email: event.target.value }))}
+                  onChange={(event) =>
+                    setForm((current) => ({ ...current, email: event.target.value }))
+                  }
                 />
                 <Input
                   placeholder="Telefone"
                   value={form.phone}
-                  onChange={(event) => setForm((current) => ({ ...current, phone: event.target.value }))}
+                  onChange={(event) =>
+                    setForm((current) => ({ ...current, phone: event.target.value }))
+                  }
                 />
               </div>
               <div>
@@ -484,10 +518,14 @@ export function PublicBookingCalendar() {
               <div className="rounded-[1.5rem] border border-[--border] bg-[--surface] p-4 text-sm leading-7 text-[--foreground-muted]">
                 <p className="font-medium text-[--foreground]">Depois da reserva</p>
                 <p className="mt-2">
-                  O horário fica em processamento e bloqueado para outros alunos por até 2 dias. Assim que o pagamento for confirmado, a Beatriz marca a aula como confirmada.
+                  O horário fica em processamento e bloqueado para outros alunos por até 2 dias. Assim
+                  que o pagamento for confirmado, a Beatriz marca a aula como confirmada.
                 </p>
               </div>
-              <Button className="w-full bg-[--brand-700] text-white hover:bg-[--brand-800]" disabled={submitting || !selectedSlot}>
+              <Button
+                className="w-full !bg-[--brand-700] !text-white hover:!bg-[--brand-800]"
+                disabled={submitting || !selectedSlot}
+              >
                 {submitting ? "Enviando..." : "Reservar horário"}
               </Button>
               {status ? <p className="text-sm text-[--foreground-muted]">{status}</p> : null}
@@ -497,7 +535,9 @@ export function PublicBookingCalendar() {
           <Card>
             <div className="flex items-center gap-3">
               <Clock3 className="h-5 w-5 text-[--brand-700]" />
-              <p className="text-sm uppercase tracking-[0.22em] text-[--foreground-soft]">Importante</p>
+              <p className="text-sm uppercase tracking-[0.22em] text-[--foreground-soft]">
+                Importante
+              </p>
             </div>
             <ul className="mt-4 space-y-3 text-sm leading-7 text-[--foreground-muted]">
               <li>Os horários são de 1 hora.</li>

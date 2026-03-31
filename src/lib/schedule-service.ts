@@ -295,6 +295,7 @@ export async function removeScheduleSlot(slotId: string) {
 
 export async function addBooking(input: {
   slotId: string;
+  startsAt?: string;
   firstName: string;
   lastName: string;
   email: string;
@@ -314,11 +315,21 @@ export async function addBooking(input: {
     .eq("id", input.slotId)
     .maybeSingle();
 
-  const legacySlot = modernSlot.error
-    ? await supabase.from("schedule_slots").select("id").eq("id", input.slotId).maybeSingle()
-    : null;
+  const slotByStartsAt =
+    !modernSlot.data && input.startsAt
+      ? await supabase
+          .from("schedule_slots")
+          .select("id, availability_status, starts_at")
+          .eq("starts_at", input.startsAt)
+          .maybeSingle()
+      : null;
 
-  const slot = modernSlot.data ?? legacySlot?.data ?? null;
+  const legacySlot =
+    modernSlot.error && !slotByStartsAt?.data
+      ? await supabase.from("schedule_slots").select("id, starts_at").eq("id", input.slotId).maybeSingle()
+      : null;
+
+  const slot = modernSlot.data ?? slotByStartsAt?.data ?? legacySlot?.data ?? null;
 
   if (!slot) {
     return { error: "Horário não encontrado." };
@@ -331,7 +342,7 @@ export async function addBooking(input: {
   const existing = await supabase
     .from("bookings")
     .select("id, status")
-    .eq("slot_id", input.slotId)
+    .eq("slot_id", slot.id)
     .in("status", ["processing", "confirmed"])
     .maybeSingle();
 
@@ -342,7 +353,7 @@ export async function addBooking(input: {
   const modernInsert = await supabase
     .from("bookings")
     .insert({
-      slot_id: input.slotId,
+      slot_id: slot.id,
       first_name: input.firstName,
       last_name: input.lastName,
       email: input.email,
@@ -361,7 +372,7 @@ export async function addBooking(input: {
   const legacyInsert = await supabase
     .from("bookings")
     .insert({
-      slot_id: input.slotId,
+      slot_id: slot.id,
       first_name: input.firstName,
       last_name: input.lastName,
       email: input.email,
