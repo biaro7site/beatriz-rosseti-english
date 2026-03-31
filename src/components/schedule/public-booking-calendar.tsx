@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, CheckCircle2, Clock3, CreditCard, Lock } from "lucide-react";
+import { CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Clock3, CreditCard, Lock } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -34,13 +34,18 @@ const paymentMethods = [
 
 type PaymentMethod = (typeof paymentMethods)[number]["value"];
 
-const WEEKDAY_FORMAT = new Intl.DateTimeFormat("pt-BR", {
+const MONTH_LABEL = new Intl.DateTimeFormat("pt-BR", {
+  month: "long",
+  year: "numeric",
+});
+
+const DATE_LABEL = new Intl.DateTimeFormat("pt-BR", {
   weekday: "long",
   day: "2-digit",
   month: "2-digit",
 });
 
-const DATE_LABEL = new Intl.DateTimeFormat("pt-BR", {
+const SHORT_DATE = new Intl.DateTimeFormat("pt-BR", {
   day: "2-digit",
   month: "2-digit",
   weekday: "short",
@@ -50,6 +55,17 @@ const TIME_FORMAT = new Intl.DateTimeFormat("pt-BR", {
   hour: "2-digit",
   minute: "2-digit",
 });
+
+const WEEK_DAYS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
+
+function getDayKey(date: Date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+function getDateFromKey(dayKey: string) {
+  const [year, month, day] = dayKey.split("-").map(Number);
+  return new Date(year, month - 1, day);
+}
 
 function formatCountdown(expiresAt: string | null) {
   if (!expiresAt) return null;
@@ -65,9 +81,26 @@ function formatCountdown(expiresAt: string | null) {
   return `${remainingHours}h`;
 }
 
+function getMonthDays(baseMonth: Date) {
+  const firstDay = new Date(baseMonth.getFullYear(), baseMonth.getMonth(), 1);
+  const lastDay = new Date(baseMonth.getFullYear(), baseMonth.getMonth() + 1, 0);
+  const days: Date[] = [];
+
+  for (let day = 1; day <= lastDay.getDate(); day += 1) {
+    days.push(new Date(baseMonth.getFullYear(), baseMonth.getMonth(), day));
+  }
+
+  return { firstDay, days };
+}
+
 export function PublicBookingCalendar() {
   const [schedule, setSchedule] = useState<ScheduleItem[]>([]);
   const [selectedSlotId, setSelectedSlotId] = useState<string>("");
+  const [selectedDayKey, setSelectedDayKey] = useState<string | null>(null);
+  const [visibleMonth, setVisibleMonth] = useState(() => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), 1);
+  });
   const [status, setStatus] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -89,7 +122,13 @@ export function PublicBookingCalendar() {
     setLoading(true);
     const response = await fetch("/api/schedule", { cache: "no-store" });
     const data = (await response.json()) as { schedule?: ScheduleItem[] };
-    setSchedule(data.schedule ?? []);
+    const nextSchedule = data.schedule ?? [];
+    setSchedule(nextSchedule);
+
+    if (!selectedDayKey && nextSchedule.length > 0) {
+      setSelectedDayKey(nextSchedule[0].startsAt.slice(0, 10));
+    }
+
     setLoading(false);
   }
 
@@ -97,35 +136,48 @@ export function PublicBookingCalendar() {
     void loadSchedule();
   }, []);
 
-  const groupedSchedule = useMemo(() => {
+  const groupedByDay = useMemo(() => {
     const groups = new Map<string, ScheduleItem[]>();
 
     schedule.forEach((item) => {
-      const dateKey = item.startsAt.slice(0, 10);
-      const existing = groups.get(dateKey) ?? [];
-      existing.push(item);
-      groups.set(dateKey, existing);
+      const dayKey = item.startsAt.slice(0, 10);
+      const current = groups.get(dayKey) ?? [];
+      current.push(item);
+      groups.set(dayKey, current.sort((a, b) => a.startsAt.localeCompare(b.startsAt)));
     });
 
-    return Array.from(groups.entries()).map(([dateKey, slots]) => ({
-      dateKey,
-      label: WEEKDAY_FORMAT.format(new Date(slots[0].startsAt)),
-      slots,
-    }));
+    return groups;
   }, [schedule]);
 
+  const { firstDay, days } = useMemo(() => getMonthDays(visibleMonth), [visibleMonth]);
+  const startOffset = (firstDay.getDay() + 6) % 7;
+  const selectedDaySlots = selectedDayKey ? groupedByDay.get(selectedDayKey) ?? [] : [];
   const selectedSlot = schedule.find((item) => item.id === selectedSlotId) ?? null;
-
   const availableCount = useMemo(
     () => schedule.filter((slot) => slot.status === "available").length,
     [schedule],
   );
 
+  function goToPreviousMonth() {
+    setVisibleMonth(new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() - 1, 1));
+  }
+
+  function goToNextMonth() {
+    setVisibleMonth(new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() + 1, 1));
+  }
+
+  function selectDay(dayKey: string) {
+    setSelectedDayKey(dayKey);
+    const firstAvailableSlot = (groupedByDay.get(dayKey) ?? []).find((slot) => slot.status === "available");
+    setSelectedSlotId(firstAvailableSlot?.id ?? "");
+    setStatus(null);
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (!selectedSlotId) {
-      setStatus("Selecione uma data e horário disponíveis.");
+      setStatus("Selecione um horário disponível.");
       return;
     }
 
@@ -164,10 +216,10 @@ export function PublicBookingCalendar() {
       <div className="grid gap-6 xl:grid-cols-[1.35fr_0.65fr]">
         <Card className="bg-[linear-gradient(135deg,rgba(107,66,38,0.94),rgba(82,54,35,0.98))] text-white">
           <p className="text-sm uppercase tracking-[0.22em] text-white/65">Como funciona</p>
-          <h2 className="mt-4 font-serif text-4xl">Reserve um horário com clareza.</h2>
+          <h2 className="mt-4 font-serif text-4xl">Escolha um dia e depois um horário.</h2>
           <p className="mt-4 max-w-2xl text-sm leading-7 text-white/80">
-            Escolha um horário livre, envie seus dados e finalize a reserva. O horário fica
-            bloqueado como pendente por até 2 dias, até a Beatriz confirmar o pagamento.
+            Primeiro selecione um dia no calendário mensal. Depois veja os horários livres desse dia
+            logo abaixo e finalize sua reserva.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <span className="inline-flex items-center gap-2 rounded-full bg-white/12 px-4 py-2 text-sm">
@@ -203,75 +255,158 @@ export function PublicBookingCalendar() {
       </div>
 
       <div className="grid gap-8 xl:grid-cols-[1.15fr_0.85fr]">
-        <div className="space-y-5">
-          <div className="flex items-center gap-3">
-            <CalendarDays className="h-5 w-5 text-[--brand-700]" />
-            <p className="text-sm uppercase tracking-[0.22em] text-[--foreground-soft]">Agenda da Beatriz</p>
-          </div>
+        <div className="space-y-6">
+          <Card>
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <CalendarDays className="h-5 w-5 text-[--brand-700]" />
+                <p className="text-sm uppercase tracking-[0.22em] text-[--foreground-soft]">Calendário mensal</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={goToPreviousMonth}
+                  className="rounded-full border border-[--border] p-2 transition hover:bg-[--surface]"
+                  aria-label="Mês anterior"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <p className="min-w-[180px] text-center font-serif text-2xl text-[--foreground]">
+                  {MONTH_LABEL.format(visibleMonth)}
+                </p>
+                <button
+                  type="button"
+                  onClick={goToNextMonth}
+                  className="rounded-full border border-[--border] p-2 transition hover:bg-[--surface]"
+                  aria-label="Próximo mês"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
 
-          {loading ? (
-            <Card>Carregando agenda...</Card>
-          ) : groupedSchedule.length === 0 ? (
-            <Card>Nenhum horário disponível no momento.</Card>
-          ) : (
-            groupedSchedule.map((group) => (
-              <Card key={group.dateKey}>
-                <div className="flex items-center justify-between gap-4">
-                  <div>
-                    <h3 className="font-serif text-2xl text-[--foreground]">{group.label}</h3>
-                    <p className="mt-1 text-sm text-[--foreground-soft]">
-                      Selecione um bloco branco para reservar.
+            <div className="mt-6 grid grid-cols-7 gap-3">
+              {WEEK_DAYS.map((day) => (
+                <div key={day} className="text-center text-xs uppercase tracking-[0.18em] text-[--foreground-soft]">
+                  {day}
+                </div>
+              ))}
+
+              {Array.from({ length: startOffset }).map((_, index) => (
+                <div key={`empty-${index}`} />
+              ))}
+
+              {days.map((day) => {
+                const dayKey = getDayKey(day);
+                const slots = groupedByDay.get(dayKey) ?? [];
+                const isSelected = selectedDayKey === dayKey;
+                const hasAvailable = slots.some((slot) => slot.status === "available");
+                const hasProcessing = slots.some((slot) => slot.status === "processing");
+                const hasConfirmed = slots.some((slot) => slot.status === "confirmed");
+                const isWeekend = day.getDay() === 0 || day.getDay() === 6;
+
+                const tone = hasConfirmed
+                  ? "border-emerald-300 bg-emerald-50 text-emerald-900"
+                  : hasProcessing
+                    ? "border-amber-300 bg-amber-50 text-amber-900"
+                    : hasAvailable
+                      ? "border-[--border] bg-white text-[--foreground]"
+                      : isWeekend
+                        ? "border-slate-300 bg-slate-100 text-slate-500"
+                        : "border-[--border] bg-[--surface] text-[--foreground-soft]";
+
+                return (
+                  <button
+                    key={dayKey}
+                    type="button"
+                    onClick={() => slots.length > 0 && selectDay(dayKey)}
+                    disabled={slots.length === 0}
+                    className={`min-h-[88px] rounded-[1.5rem] border p-3 text-left transition ${
+                      slots.length > 0 ? "hover:-translate-y-1 hover:shadow-[0_18px_40px_-32px_rgba(17,24,39,0.4)]" : "cursor-not-allowed"
+                    } ${tone} ${isSelected ? "ring-2 ring-[--brand-500]" : ""}`}
+                  >
+                    <p className="text-lg font-semibold">{day.getDate()}</p>
+                    <p className="mt-2 text-xs">
+                      {hasConfirmed
+                        ? "Confirmado"
+                        : hasProcessing
+                          ? "Pendente"
+                          : hasAvailable
+                            ? `${slots.filter((slot) => slot.status === "available").length} livres`
+                            : slots.length > 0
+                              ? "Indisponível"
+                              : "Sem horários"}
                     </p>
-                  </div>
-                  <span className="rounded-full bg-[--surface] px-4 py-2 text-sm text-[--foreground-muted]">
-                    {group.slots.filter((slot) => slot.status === "available").length} livres
-                  </span>
-                </div>
-                <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  {group.slots.map((slot) => {
-                    const isSelected = selectedSlotId === slot.id;
-                    const isAvailable = slot.status === "available";
-                    const tone =
-                      slot.status === "confirmed"
-                        ? "border-emerald-300 bg-emerald-50 text-emerald-900"
-                        : slot.status === "processing"
-                          ? "border-amber-300 bg-amber-50 text-amber-900"
-                          : slot.status === "blocked"
-                            ? "border-slate-300 bg-slate-100 text-slate-700"
-                            : "border-[--border] bg-white text-[--foreground]";
+                  </button>
+                );
+              })}
+            </div>
+          </Card>
 
-                    return (
-                      <button
-                        key={slot.id}
-                        type="button"
-                        onClick={() => isAvailable && setSelectedSlotId(slot.id)}
-                        disabled={!isAvailable}
-                        className={`rounded-[1.5rem] border p-4 text-left transition ${
-                          isAvailable ? "hover:-translate-y-1 hover:shadow-[0_18px_40px_-32px_rgba(17,24,39,0.4)]" : "cursor-not-allowed"
-                        } ${tone} ${isSelected ? "ring-2 ring-[--brand-500]" : ""}`}
-                      >
-                        <p className="text-lg font-semibold">{TIME_FORMAT.format(new Date(slot.startsAt))}</p>
-                        <p className="mt-2 text-sm">
-                          {slot.status === "available"
-                            ? "Disponível"
-                            : slot.status === "processing"
-                              ? "Aguardando confirmação"
-                              : slot.status === "confirmed"
-                                ? "Já confirmado"
-                                : slot.blockedNote ?? "Indisponível"}
-                        </p>
-                        {slot.status === "processing" ? (
-                          <p className="mt-2 text-xs">
-                            Libera em {formatCountdown(slot.booking?.expiresAt ?? null)}
-                          </p>
-                        ) : null}
-                      </button>
-                    );
-                  })}
+          <Card>
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <p className="text-sm uppercase tracking-[0.22em] text-[--foreground-soft]">Horários do dia</p>
+                <h3 className="mt-3 font-serif text-3xl text-[--foreground]">
+                  {selectedDayKey ? DATE_LABEL.format(getDateFromKey(selectedDayKey)) : "Escolha um dia"}
+                </h3>
+              </div>
+              {selectedDayKey ? (
+                <span className="rounded-full bg-[--surface] px-4 py-2 text-sm text-[--foreground-muted]">
+                  {selectedDaySlots.filter((slot) => slot.status === "available").length} livres
+                </span>
+              ) : null}
+            </div>
+
+            <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {selectedDaySlots.length === 0 ? (
+                <div className="rounded-[1.5rem] border border-dashed border-[--border] p-5 text-sm text-[--foreground-muted]">
+                  Selecione um dia no calendário para ver os horários disponíveis.
                 </div>
-              </Card>
-            ))
-          )}
+              ) : (
+                selectedDaySlots.map((slot) => {
+                  const isSelected = selectedSlotId === slot.id;
+                  const isAvailable = slot.status === "available";
+                  const tone =
+                    slot.status === "confirmed"
+                      ? "border-emerald-300 bg-emerald-50 text-emerald-900"
+                      : slot.status === "processing"
+                        ? "border-amber-300 bg-amber-50 text-amber-900"
+                        : slot.status === "blocked"
+                          ? "border-slate-300 bg-slate-100 text-slate-700"
+                          : "border-[--border] bg-white text-[--foreground]";
+
+                  return (
+                    <button
+                      key={slot.id}
+                      type="button"
+                      onClick={() => isAvailable && setSelectedSlotId(slot.id)}
+                      disabled={!isAvailable}
+                      className={`rounded-[1.5rem] border p-4 text-left transition ${
+                        isAvailable ? "hover:-translate-y-1 hover:shadow-[0_18px_40px_-32px_rgba(17,24,39,0.4)]" : "cursor-not-allowed"
+                      } ${tone} ${isSelected ? "ring-2 ring-[--brand-500]" : ""}`}
+                    >
+                      <p className="text-lg font-semibold">{TIME_FORMAT.format(new Date(slot.startsAt))}</p>
+                      <p className="mt-2 text-sm">
+                        {slot.status === "available"
+                          ? "Disponível"
+                          : slot.status === "processing"
+                            ? "Aguardando confirmação"
+                            : slot.status === "confirmed"
+                              ? "Já confirmado"
+                              : slot.blockedNote ?? "Indisponível"}
+                      </p>
+                      {slot.status === "processing" ? (
+                        <p className="mt-2 text-xs">
+                          Libera em {formatCountdown(slot.booking?.expiresAt ?? null)}
+                        </p>
+                      ) : null}
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          </Card>
         </div>
 
         <div className="space-y-6">
@@ -286,7 +421,7 @@ export function PublicBookingCalendar() {
               {selectedSlot ? (
                 <div className="mt-3">
                   <p className="font-serif text-2xl text-[--foreground]">
-                    {DATE_LABEL.format(new Date(selectedSlot.startsAt))}
+                    {SHORT_DATE.format(new Date(selectedSlot.startsAt))}
                   </p>
                   <p className="mt-1 text-sm text-[--foreground-muted]">
                     às {TIME_FORMAT.format(new Date(selectedSlot.startsAt))}
@@ -294,7 +429,7 @@ export function PublicBookingCalendar() {
                 </div>
               ) : (
                 <p className="mt-3 text-sm text-[--foreground-soft]">
-                  Escolha um horário na agenda ao lado para continuar.
+                  Escolha um dia no calendário e depois um horário.
                 </p>
               )}
             </div>
@@ -352,7 +487,7 @@ export function PublicBookingCalendar() {
                   O horário fica em processamento e bloqueado para outros alunos por até 2 dias. Assim que o pagamento for confirmado, a Beatriz marca a aula como confirmada.
                 </p>
               </div>
-              <Button className="w-full" disabled={submitting || !selectedSlot}>
+              <Button className="w-full bg-[--brand-700] text-white hover:bg-[--brand-800]" disabled={submitting || !selectedSlot}>
                 {submitting ? "Enviando..." : "Reservar horário"}
               </Button>
               {status ? <p className="text-sm text-[--foreground-muted]">{status}</p> : null}

@@ -46,63 +46,146 @@ async function cleanupExpiredBookings() {
     return;
   }
 
-  await supabase
+  const result = await supabase
     .from("bookings")
     .update({ status: "cancelled", expires_at: null })
     .eq("status", "processing")
     .lt("expires_at", new Date().toISOString());
+
+  if (result.error) {
+    const legacyResult = await supabase
+      .from("bookings")
+      .select("id, status, created_at")
+      .eq("status", "processing");
+
+    if (!legacyResult.error && legacyResult.data) {
+      const expiredIds = legacyResult.data
+        .filter((booking) => new Date(booking.created_at).getTime() + 2 * 24 * 60 * 60 * 1000 <= Date.now())
+        .map((booking) => booking.id);
+
+      if (expiredIds.length > 0) {
+        await supabase.from("bookings").update({ status: "cancelled" }).in("id", expiredIds);
+      }
+    }
+  }
+}
+
+async function fetchScheduleFromSupabase() {
+  const supabase = getSupabaseServerClient();
+
+  if (!supabase) {
+    return null;
+  }
+
+  const modernSlots = await supabase
+    .from("schedule_slots")
+    .select("id, starts_at, created_at, availability_status, blocked_note")
+    .order("starts_at", { ascending: true });
+
+  const modernBookings = await supabase
+    .from("bookings")
+    .select("id, slot_id, first_name, last_name, email, phone, payment_method, status, expires_at, created_at")
+    .order("created_at", { ascending: false });
+
+  if (!modernSlots.error && !modernBookings.error && modernSlots.data && modernBookings.data) {
+    return {
+      slots: modernSlots.data.map((slot) => ({
+        id: slot.id,
+        startsAt: slot.starts_at,
+        createdAt: slot.created_at,
+        availabilityStatus: slot.availability_status,
+        blockedNote: slot.blocked_note,
+      })),
+      bookings: modernBookings.data.map((booking) => ({
+        id: booking.id,
+        slotId: booking.slot_id,
+        firstName: booking.first_name,
+        lastName: booking.last_name,
+        email: booking.email,
+        phone: booking.phone,
+        paymentMethod: booking.payment_method,
+        status: booking.status,
+        expiresAt: booking.expires_at,
+        createdAt: booking.created_at,
+      })),
+    };
+  }
+
+  const legacySlots = await supabase
+    .from("schedule_slots")
+    .select("id, starts_at, created_at")
+    .order("starts_at", { ascending: true });
+
+  const legacyBookings = await supabase
+    .from("bookings")
+    .select("id, slot_id, first_name, last_name, email, phone, payment_method, status, created_at")
+    .order("created_at", { ascending: false });
+
+  if (legacySlots.error || legacyBookings.error || !legacySlots.data || !legacyBookings.data) {
+    return null;
+  }
+
+  return {
+    slots: legacySlots.data.map((slot) => ({
+      id: slot.id,
+      startsAt: slot.starts_at,
+      createdAt: slot.created_at,
+      availabilityStatus: "available" as const,
+      blockedNote: null,
+    })),
+    bookings: legacyBookings.data.map((booking) => ({
+      id: booking.id,
+      slotId: booking.slot_id,
+      firstName: booking.first_name,
+      lastName: booking.last_name,
+      email: booking.email,
+      phone: booking.phone,
+      paymentMethod: booking.payment_method,
+      status: booking.status,
+      expiresAt:
+        booking.status === "processing"
+          ? new Date(new Date(booking.created_at).getTime() + 2 * 24 * 60 * 60 * 1000).toISOString()
+          : null,
+      createdAt: booking.created_at,
+    })),
+  };
 }
 
 export async function listSchedule() {
   await cleanupExpiredBookings();
-  const supabase = getSupabaseServerClient();
+  const snapshot = await fetchScheduleFromSupabase();
 
-  if (!supabase) {
+  if (!snapshot) {
     return getScheduleSnapshot() as ScheduleView[];
   }
 
-  const [{ data: slots, error: slotsError }, { data: bookings, error: bookingsError }] = await Promise.all([
-    supabase
-      .from("schedule_slots")
-      .select("id, starts_at, created_at, availability_status, blocked_note")
-      .order("starts_at", { ascending: true }),
-    supabase
-      .from("bookings")
-      .select("id, slot_id, first_name, last_name, email, phone, payment_method, status, expires_at, created_at")
-      .order("created_at", { ascending: false }),
-  ]);
-
-  if (slotsError || bookingsError || !slots || !bookings) {
-    return getScheduleSnapshot() as ScheduleView[];
-  }
-
-  return slots.map((slot) => {
-    const activeBooking = bookings.find(
+  return snapshot.slots.map((slot) => {
+    const activeBooking = snapshot.bookings.find(
       (booking) =>
-        booking.slot_id === slot.id && (booking.status === "processing" || booking.status === "confirmed"),
+        booking.slotId === slot.id && (booking.status === "processing" || booking.status === "confirmed"),
     );
 
     return {
       id: slot.id,
-      startsAt: slot.starts_at,
-      createdAt: slot.created_at,
-      availabilityStatus: slot.availability_status,
-      blockedNote: slot.blocked_note,
+      startsAt: slot.startsAt,
+      createdAt: slot.createdAt,
+      availabilityStatus: slot.availabilityStatus,
+      blockedNote: slot.blockedNote,
       status:
-        slot.availability_status === "blocked"
+        slot.availabilityStatus === "blocked"
           ? "blocked"
           : ((activeBooking?.status ?? "available") as "available" | "processing" | "confirmed"),
       booking: activeBooking
         ? {
             id: activeBooking.id,
-            firstName: activeBooking.first_name,
-            lastName: activeBooking.last_name,
+            firstName: activeBooking.firstName,
+            lastName: activeBooking.lastName,
             email: activeBooking.email,
             phone: activeBooking.phone,
-            paymentMethod: activeBooking.payment_method,
-            status: activeBooking.status,
-            expiresAt: activeBooking.expires_at,
-            createdAt: activeBooking.created_at,
+            paymentMethod: activeBooking.paymentMethod,
+            status: activeBooking.status as "processing" | "confirmed" | "cancelled",
+            expiresAt: activeBooking.expiresAt,
+            createdAt: activeBooking.createdAt,
           }
         : null,
     };
@@ -120,7 +203,7 @@ export async function addScheduleSlot(input: {
     return createScheduleSlot(input);
   }
 
-  const { data, error } = await supabase
+  const modernInsert = await supabase
     .from("schedule_slots")
     .insert({
       starts_at: input.startsAt,
@@ -130,11 +213,21 @@ export async function addScheduleSlot(input: {
     .select("id, starts_at, created_at, availability_status, blocked_note")
     .single();
 
-  if (error || !data) {
-    return createScheduleSlot(input);
+  if (!modernInsert.error && modernInsert.data) {
+    return modernInsert.data;
   }
 
-  return data;
+  const legacyInsert = await supabase
+    .from("schedule_slots")
+    .insert({ starts_at: input.startsAt })
+    .select("id, starts_at, created_at")
+    .single();
+
+  if (!legacyInsert.error && legacyInsert.data) {
+    return legacyInsert.data;
+  }
+
+  return createScheduleSlot(input);
 }
 
 export async function editScheduleSlot(
@@ -156,18 +249,34 @@ export async function editScheduleSlot(
   if (input.availabilityStatus) payload.availability_status = input.availabilityStatus;
   if (input.blockedNote !== undefined) payload.blocked_note = input.blockedNote;
 
-  const { data, error } = await supabase
+  const modernUpdate = await supabase
     .from("schedule_slots")
     .update(payload)
     .eq("id", slotId)
     .select("id, starts_at, created_at, availability_status, blocked_note")
     .single();
 
-  if (error || !data) {
-    return updateScheduleSlot(slotId, input);
+  if (!modernUpdate.error && modernUpdate.data) {
+    return modernUpdate.data;
   }
 
-  return data;
+  const legacyPayload: Record<string, string> = {};
+  if (input.startsAt) legacyPayload.starts_at = input.startsAt;
+
+  if (Object.keys(legacyPayload).length > 0) {
+    const legacyUpdate = await supabase
+      .from("schedule_slots")
+      .update(legacyPayload)
+      .eq("id", slotId)
+      .select("id, starts_at, created_at")
+      .single();
+
+    if (!legacyUpdate.error && legacyUpdate.data) {
+      return legacyUpdate.data;
+    }
+  }
+
+  return updateScheduleSlot(slotId, input);
 }
 
 export async function removeScheduleSlot(slotId: string) {
@@ -199,32 +308,38 @@ export async function addBooking(input: {
     return createBooking(input);
   }
 
-  const { data: slot } = await supabase
+  const modernSlot = await supabase
     .from("schedule_slots")
     .select("id, availability_status")
     .eq("id", input.slotId)
     .maybeSingle();
 
+  const legacySlot = modernSlot.error
+    ? await supabase.from("schedule_slots").select("id").eq("id", input.slotId).maybeSingle()
+    : null;
+
+  const slot = modernSlot.data ?? legacySlot?.data ?? null;
+
   if (!slot) {
     return { error: "Horário não encontrado." };
   }
 
-  if (slot.availability_status === "blocked") {
+  if ("availability_status" in slot && slot.availability_status === "blocked") {
     return { error: "Este horário está indisponível." };
   }
 
-  const { data: existing } = await supabase
+  const existing = await supabase
     .from("bookings")
     .select("id, status")
     .eq("slot_id", input.slotId)
     .in("status", ["processing", "confirmed"])
     .maybeSingle();
 
-  if (existing) {
+  if (existing.data) {
     return { error: "Este horário já foi reservado." };
   }
 
-  const { data, error } = await supabase
+  const modernInsert = await supabase
     .from("bookings")
     .insert({
       slot_id: input.slotId,
@@ -239,11 +354,29 @@ export async function addBooking(input: {
     .select("id")
     .single();
 
-  if (error || !data) {
-    return createBooking(input);
+  if (!modernInsert.error && modernInsert.data) {
+    return { booking: modernInsert.data };
   }
 
-  return { booking: data };
+  const legacyInsert = await supabase
+    .from("bookings")
+    .insert({
+      slot_id: input.slotId,
+      first_name: input.firstName,
+      last_name: input.lastName,
+      email: input.email,
+      phone: input.phone,
+      payment_method: input.paymentMethod,
+      status: "processing",
+    })
+    .select("id")
+    .single();
+
+  if (!legacyInsert.error && legacyInsert.data) {
+    return { booking: legacyInsert.data };
+  }
+
+  return createBooking(input);
 }
 
 export async function setBookingStatus(
@@ -256,7 +389,7 @@ export async function setBookingStatus(
     return updateBookingStatus(bookingId, status);
   }
 
-  const { data, error } = await supabase
+  const modernUpdate = await supabase
     .from("bookings")
     .update({
       status,
@@ -269,11 +402,22 @@ export async function setBookingStatus(
     .select("id, status")
     .single();
 
-  if (error || !data) {
-    return updateBookingStatus(bookingId, status);
+  if (!modernUpdate.error && modernUpdate.data) {
+    return modernUpdate.data;
   }
 
-  return data;
+  const legacyUpdate = await supabase
+    .from("bookings")
+    .update({ status })
+    .eq("id", bookingId)
+    .select("id, status")
+    .single();
+
+  if (!legacyUpdate.error && legacyUpdate.data) {
+    return legacyUpdate.data;
+  }
+
+  return updateBookingStatus(bookingId, status);
 }
 
 export async function listAdminNotes() {
