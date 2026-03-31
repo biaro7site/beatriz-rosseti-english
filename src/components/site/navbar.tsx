@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { Globe2, Menu, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 
 import { navigation, siteConfig } from "@/content/site";
 import { Button } from "@/components/ui/button";
@@ -31,8 +32,58 @@ const navLabels = {
 
 export function Navbar() {
   const [open, setOpen] = useState(false);
+  const [student, setStudent] = useState<{
+    loggedIn: boolean;
+    fullName: string | null;
+    role: "student" | "admin" | null;
+  }>({
+    loggedIn: false,
+    fullName: null,
+    role: null,
+  });
+  const router = useRouter();
   const { locale, toggleLocale } = useLanguage();
   const labels = navLabels[locale];
+
+  useEffect(() => {
+    let mounted = true;
+
+    async function loadStudentSession() {
+      const response = await fetch("/api/student-auth", { cache: "no-store" });
+      const data = (await response.json()) as {
+        loggedIn?: boolean;
+        fullName?: string | null;
+        role?: "student" | "admin" | null;
+      };
+
+      if (!mounted) return;
+
+      setStudent({
+        loggedIn: Boolean(data.loggedIn),
+        fullName: data.fullName ?? null,
+        role: data.role ?? null,
+      });
+    }
+
+    void loadStudentSession();
+
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  async function handleStudentLogout() {
+    await fetch("/api/student-auth", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mode: "logout" }),
+    });
+
+    setStudent({ loggedIn: false, fullName: null, role: null });
+    setOpen(false);
+    router.push("/login");
+    router.refresh();
+  }
 
   return (
     <header className="sticky top-0 z-40 border-b border-white/40 bg-[rgba(249,246,240,0.82)] backdrop-blur-xl">
@@ -71,6 +122,34 @@ export function Navbar() {
             <Globe2 className="h-4 w-4" />
             {locale === "pt" ? "EN" : "PT"}
           </button>
+          {student.loggedIn ? (
+            <>
+              <Link href={student.role === "admin" ? "/admin" : "/area-do-aluno"}>
+                <Button variant="secondary">
+                  {locale === "pt"
+                    ? student.fullName
+                      ? `Olá, ${student.fullName.split(" ")[0]}`
+                      : student.role === "admin"
+                        ? "Painel da Beatriz"
+                        : "Área do aluno"
+                    : student.fullName
+                      ? `Hi, ${student.fullName.split(" ")[0]}`
+                      : student.role === "admin"
+                        ? "Beatriz panel"
+                        : "Student area"}
+                </Button>
+              </Link>
+              <Button type="button" variant="secondary" onClick={handleStudentLogout}>
+                {locale === "pt" ? "Sair" : "Logout"}
+              </Button>
+            </>
+          ) : (
+            <Link href="/login">
+              <Button variant="secondary">
+                {locale === "pt" ? "Entrar / Cadastrar" : "Sign in / Sign up"}
+              </Button>
+            </Link>
+          )}
           <Link href="/aula-experimental">
             <Button>{locale === "pt" ? "Agendar aula" : "Book lesson"}</Button>
           </Link>
@@ -100,6 +179,38 @@ export function Navbar() {
             <Globe2 className="h-4 w-4" />
             {locale === "pt" ? "Mudar para inglês" : "Switch to Portuguese"}
           </button>
+          {student.loggedIn ? (
+            <>
+              <Link
+                href={student.role === "admin" ? "/admin" : "/area-do-aluno"}
+                className="rounded-2xl px-3 py-2 text-sm text-[--foreground-muted] hover:bg-white hover:text-[--foreground]"
+                onClick={() => setOpen(false)}
+              >
+                {locale === "pt"
+                  ? student.role === "admin"
+                    ? "Painel da Beatriz"
+                    : "Área do aluno"
+                  : student.role === "admin"
+                    ? "Beatriz panel"
+                    : "Student area"}
+              </Link>
+              <button
+                type="button"
+                onClick={handleStudentLogout}
+                className="rounded-2xl px-3 py-2 text-left text-sm text-[--foreground-muted] hover:bg-white hover:text-[--foreground]"
+              >
+                {locale === "pt" ? "Sair" : "Logout"}
+              </button>
+            </>
+          ) : (
+            <Link
+              href="/login"
+              className="rounded-2xl px-3 py-2 text-sm text-[--foreground-muted] hover:bg-white hover:text-[--foreground]"
+              onClick={() => setOpen(false)}
+            >
+              {locale === "pt" ? "Entrar / Cadastrar" : "Sign in / Sign up"}
+            </Link>
+          )}
           {navigation.map((item, index) => (
             <Link
               key={item.href}

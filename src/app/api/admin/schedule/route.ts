@@ -2,7 +2,6 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
-import { ADMIN_SESSION_COOKIE, isValidAdminSession } from "@/lib/admin-auth";
 import {
   addScheduleSlot,
   editScheduleSlot,
@@ -10,6 +9,7 @@ import {
   removeScheduleSlot,
   setBookingStatus,
 } from "@/lib/schedule-service";
+import { getStudentAuthState, STUDENT_REFRESH_COOKIE, STUDENT_SESSION_COOKIE } from "@/lib/student-auth";
 
 const slotSchema = z.object({
   startsAt: z.string().datetime(),
@@ -31,8 +31,10 @@ const bookingUpdateSchema = z.object({
 
 async function ensureAdmin() {
   const cookieStore = await cookies();
-  const session = cookieStore.get(ADMIN_SESSION_COOKIE)?.value;
-  return isValidAdminSession(session);
+  const accessToken = cookieStore.get(STUDENT_SESSION_COOKIE)?.value;
+  const refreshToken = cookieStore.get(STUDENT_REFRESH_COOKIE)?.value;
+  const authState = await getStudentAuthState(accessToken, refreshToken);
+  return authState.loggedIn && authState.role === "admin";
 }
 
 export async function GET() {

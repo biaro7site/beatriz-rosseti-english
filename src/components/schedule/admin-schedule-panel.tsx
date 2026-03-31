@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -40,11 +41,9 @@ function formatDateTime(dateString: string) {
 
 export function AdminSchedulePanel() {
   const [schedule, setSchedule] = useState<ScheduleItem[]>([]);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [canAccess, setCanAccess] = useState<boolean | null>(null);
   const [loading, setLoading] = useState(true);
-  const [loginStatus, setLoginStatus] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
-  const [credentials, setCredentials] = useState({ email: "", password: "" });
   const [newSlot, setNewSlot] = useState("");
 
   async function loadSchedule() {
@@ -52,14 +51,14 @@ export function AdminSchedulePanel() {
     const response = await fetch("/api/admin/schedule", { cache: "no-store" });
 
     if (response.status === 401) {
-      setIsAuthenticated(false);
+      setCanAccess(false);
       setLoading(false);
       return;
     }
 
     const data = (await response.json()) as { schedule?: ScheduleItem[] };
     setSchedule(data.schedule ?? []);
-    setIsAuthenticated(true);
+    setCanAccess(true);
     setLoading(false);
   }
 
@@ -67,34 +66,13 @@ export function AdminSchedulePanel() {
     void loadSchedule();
   }, []);
 
-  async function handleLogin(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setLoginStatus(null);
-
-    const response = await fetch("/api/admin/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(credentials),
-    });
-
-    const data = (await response.json()) as { ok?: boolean; message?: string };
-    if (!data.ok) {
-      setLoginStatus(data.message ?? "Não foi possível entrar.");
+  async function refreshFromResponse(response: Response) {
+    if (response.status === 401) {
+      setCanAccess(false);
+      setStatusMessage("Seu acesso administrativo expirou.");
       return;
     }
 
-    setCredentials({ email: "", password: "" });
-    await loadSchedule();
-  }
-
-  async function handleLogout() {
-    await fetch("/api/admin/logout", { method: "POST" });
-    setIsAuthenticated(false);
-    setSchedule([]);
-    setStatusMessage(null);
-  }
-
-  async function refreshFromResponse(response: Response) {
     const data = (await response.json()) as { ok?: boolean; message?: string; schedule?: ScheduleItem[] };
     setStatusMessage(data.message ?? null);
     if (data.schedule) {
@@ -154,32 +132,19 @@ export function AdminSchedulePanel() {
     return <Card>Carregando painel...</Card>;
   }
 
-  if (!isAuthenticated) {
+  if (!canAccess) {
     return (
-      <Card>
-        <form className="space-y-4" onSubmit={handleLogin}>
-          <h2 className="font-serif text-3xl text-[--foreground]">Acesso da Beatriz</h2>
-          <p className="text-sm leading-7 text-[--foreground-muted]">
-            Somente a Beatriz pode alterar horários, remover datas e confirmar pagamentos.
-          </p>
-          <Input
-            placeholder="E-mail administrativo"
-            value={credentials.email}
-            onChange={(event) =>
-              setCredentials((current) => ({ ...current, email: event.target.value }))
-            }
-          />
-          <Input
-            type="password"
-            placeholder="Senha"
-            value={credentials.password}
-            onChange={(event) =>
-              setCredentials((current) => ({ ...current, password: event.target.value }))
-            }
-          />
-          <Button>Entrar no painel</Button>
-          {loginStatus ? <p className="text-sm text-red-600">{loginStatus}</p> : null}
-        </form>
+      <Card className="text-center">
+        <h2 className="font-serif text-3xl text-[--foreground]">Acesso administrativo</h2>
+        <p className="mt-4 text-sm leading-7 text-[--foreground-muted]">
+          Entre com a conta da Beatriz para abrir este painel. Somente perfis com papel de
+          administrador podem alterar horários e confirmar pagamentos.
+        </p>
+        <div className="mt-8 flex justify-center">
+          <Link href="/login">
+            <Button>Entrar com conta admin</Button>
+          </Link>
+        </div>
       </Card>
     );
   }
@@ -194,9 +159,6 @@ export function AdminSchedulePanel() {
               Adicione, edite ou remova horários. Os clientes verão apenas os horários disponíveis.
             </p>
           </div>
-          <Button type="button" variant="secondary" onClick={handleLogout}>
-            Sair do painel
-          </Button>
         </div>
         <div className="mt-6 flex flex-col gap-3 md:flex-row">
           <Input type="datetime-local" value={newSlot} onChange={(event) => setNewSlot(event.target.value)} />
