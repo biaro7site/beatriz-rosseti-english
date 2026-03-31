@@ -1,6 +1,10 @@
 import type { Session, User } from "@supabase/supabase-js";
 
-import { getSupabaseAuthClient, getSupabaseServerClient } from "@/lib/supabase";
+import {
+  getSupabaseAuthClient,
+  getSupabaseServerClient,
+  getSupabaseUserScopedClient,
+} from "@/lib/supabase";
 
 export const STUDENT_SESSION_COOKIE = "beatriz_student_access_token";
 export const STUDENT_REFRESH_COOKIE = "beatriz_student_refresh_token";
@@ -25,43 +29,53 @@ function getCookieOptions() {
   };
 }
 
-async function getStudentDisplayName(user: User) {
-  const metadataName =
-    typeof user.user_metadata?.full_name === "string" ? user.user_metadata.full_name : null;
+async function getProfileSnapshot(user: User, accessToken?: string | null) {
+  const scopedClient = accessToken ? getSupabaseUserScopedClient(accessToken) : null;
+
+  if (scopedClient) {
+    const { data: profile } = await scopedClient
+      .from("profiles")
+      .select("full_name, role")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    if (profile) {
+      return profile;
+    }
+  }
 
   const serverClient = getSupabaseServerClient();
 
   if (!serverClient) {
-    return metadataName ?? user.email?.split("@")[0] ?? "Aluno";
+    return null;
   }
 
   const { data: profile } = await serverClient
     .from("profiles")
-    .select("full_name")
+    .select("full_name, role")
     .eq("id", user.id)
     .maybeSingle();
+
+  return profile ?? null;
+}
+
+async function getStudentDisplayName(user: User, accessToken?: string | null) {
+  const metadataName =
+    typeof user.user_metadata?.full_name === "string" ? user.user_metadata.full_name : null;
+
+  const profile = await getProfileSnapshot(user, accessToken);
 
   return profile?.full_name ?? metadataName ?? user.email?.split("@")[0] ?? "Aluno";
 }
 
-async function getStudentRole(user: User) {
+async function getStudentRole(user: User, accessToken?: string | null) {
   const metadataRole = user.user_metadata?.role;
 
   if (metadataRole === "admin" || metadataRole === "student") {
     return metadataRole;
   }
 
-  const serverClient = getSupabaseServerClient();
-
-  if (!serverClient) {
-    return "student" as const;
-  }
-
-  const { data: profile } = await serverClient
-    .from("profiles")
-    .select("role")
-    .eq("id", user.id)
-    .maybeSingle();
+  const profile = await getProfileSnapshot(user, accessToken);
 
   return profile?.role === "admin" ? "admin" : "student";
 }
@@ -118,10 +132,10 @@ export async function getStudentAuthState(
 
   return {
     loggedIn: true,
-    fullName: await getStudentDisplayName(user),
+    fullName: await getStudentDisplayName(user, refreshedSession?.access_token ?? accessToken),
     email: user.email ?? null,
     userId: user.id,
-    role: await getStudentRole(user),
+    role: await getStudentRole(user, refreshedSession?.access_token ?? accessToken),
     refreshedSession,
   };
 }
