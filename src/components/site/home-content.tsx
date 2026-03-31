@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo } from "react";
-import { ArrowRight, Check, ChevronRight, Globe2, Star } from "lucide-react";
+import { ArrowRight, Check, ChevronRight, Star } from "lucide-react";
 
 import { LiveClock } from "@/components/site/live-clock";
 import { Container } from "@/components/site/container";
@@ -357,20 +357,9 @@ export function HomeContent() {
       <section className="relative overflow-hidden">
         <Container className="grid min-h-[calc(100vh-5rem)] items-center gap-12 py-16 lg:grid-cols-[1.1fr_0.9fr] lg:py-24">
           <div>
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <p className="text-sm uppercase tracking-[0.28em] text-[--foreground-soft]">
-                {copy.eyebrow}
-              </p>
-              <button
-                type="button"
-                onClick={toggleLocale}
-                className="inline-flex items-center gap-2 rounded-full border border-[--border] bg-white/80 px-4 py-2 text-sm font-medium text-[--foreground-muted] transition hover:-translate-y-1 hover:text-[--foreground]"
-                aria-label={copy.languageLabel}
-              >
-                <Globe2 className="h-4 w-4" />
-                {copy.languageButton}
-              </button>
-            </div>
+            <p className="text-sm uppercase tracking-[0.28em] text-[--foreground-soft]">
+              {copy.eyebrow}
+            </p>
             <h1 className="mt-6 max-w-4xl font-serif text-5xl leading-[0.95] text-[--foreground] sm:text-6xl lg:text-7xl">
               {copy.title}
             </h1>

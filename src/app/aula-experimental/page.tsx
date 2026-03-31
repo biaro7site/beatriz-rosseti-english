@@ -1,11 +1,12 @@
 "use client";
 
+import Link from "next/link";
+
 import { ContactForm } from "@/components/forms/contact-form";
 import { Container } from "@/components/site/container";
 import { SectionHeading } from "@/components/site/section-heading";
 import { Card } from "@/components/ui/card";
 import { useLanguage } from "@/components/site/language-provider";
-import { siteConfig } from "@/content/site";
 
 export default function AulaExperimentalPage() {
   const { locale } = useLanguage();
@@ -47,16 +48,11 @@ export default function AulaExperimentalPage() {
               </Card>
             ))}
           </div>
-          <a
-            href={siteConfig.calendly}
-            target="_blank"
-            rel="noreferrer"
-            className="mt-6 inline-flex text-sm font-medium text-[--brand-700]"
-          >
+          <Link href="/agendamento" className="mt-6 inline-flex text-sm font-medium text-[--brand-700]">
             {locale === "pt"
-              ? "Ou clique aqui para abrir o link de agendamento"
-              : "Or click here to open the scheduling link"}
-          </a>
+              ? "Ou clique aqui para abrir o calendário de agendamento"
+              : "Or click here to open the booking calendar"}
+          </Link>
         </div>
         <Card>
           <h2 className="font-serif text-3xl text-[--foreground]">

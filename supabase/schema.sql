@@ -73,6 +73,24 @@ create table if not exists public.lesson_history (
   created_at timestamptz not null default now()
 );
 
+create table if not exists public.schedule_slots (
+  id uuid primary key default gen_random_uuid(),
+  starts_at timestamptz not null unique,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.bookings (
+  id uuid primary key default gen_random_uuid(),
+  slot_id uuid not null references public.schedule_slots(id) on delete cascade,
+  first_name text not null,
+  last_name text not null,
+  email text not null,
+  phone text not null,
+  payment_method text not null,
+  status text not null default 'processing' check (status in ('processing', 'confirmed', 'cancelled')),
+  created_at timestamptz not null default now()
+);
+
 alter table public.leads enable row level security;
 alter table public.contacts enable row level security;
 alter table public.level_tests enable row level security;
@@ -81,6 +99,8 @@ alter table public.student_courses enable row level security;
 alter table public.materials enable row level security;
 alter table public.tasks enable row level security;
 alter table public.lesson_history enable row level security;
+alter table public.schedule_slots enable row level security;
+alter table public.bookings enable row level security;
 
 create policy "Public can insert leads"
 on public.leads for insert to anon, authenticated
@@ -113,3 +133,11 @@ using (auth.uid() = student_id);
 create policy "Authenticated users can view materials"
 on public.materials for select to authenticated
 using (true);
+
+create policy "Public can view schedule slots"
+on public.schedule_slots for select to anon, authenticated
+using (true);
+
+create policy "Public can insert bookings"
+on public.bookings for insert to anon, authenticated
+with check (true);
