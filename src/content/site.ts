@@ -22,7 +22,7 @@ export const siteConfig = {
   name: "Beatriz Rosseti",
   role: "Professora de Inglês",
   description:
-    "Site premium para aulas de inglês com foco em fluência, confiança e resultados consistentes.",
+    "Aulas de inglês com foco em fluência, confiança e evolução consistente com a professora Beatriz Rosseti.",
   url: "https://beatrizrosseti.com",
   whatsapp: "5511999999999",
   email: "contato@beatrizrosseti.com",
@@ -35,7 +35,7 @@ export const navigation = [
   { label: "Sobre", href: "/sobre" },
   { label: "Metodologia", href: "/metodologia" },
   { label: "Aulas", href: "/aulas" },
-  { label: "Aula experimental", href: "/aula-experimental" },
+  { label: "Primeira aula", href: "/aula-experimental" },
   { label: "Teste de nível", href: "/teste-de-nivel" },
   { label: "Depoimentos", href: "/depoimentos" },
   { label: "Blog", href: "/blog" },
@@ -73,9 +73,9 @@ export const differentiators: ItemWithIcon[] = [
     icon: Globe2,
   },
   {
-    title: "Experiência premium",
+    title: "Acompanhamento próximo",
     description:
-      "Materiais próprios, feedback estruturado, calendário organizado e suporte próximo.",
+      "Materiais próprios, feedback estruturado, calendário organizado e acompanhamento próximo.",
     icon: Sparkles,
   },
   {
@@ -90,11 +90,11 @@ export const howItWorks: ItemWithIcon[] = [
   {
     title: "1. Diagnóstico inicial",
     description:
-      "Você faz o teste de nível, responde um breve formulário e agenda a aula experimental.",
+      "Você faz o teste de nível, responde um breve formulário e agenda a primeira aula.",
     icon: FileText,
   },
   {
-    title: "2. Aula experimental",
+    title: "2. Primeira aula",
     description:
       "Mapeamos objetivos, pontos de bloqueio e traçamos um plano compatível com sua rotina.",
     icon: PlayCircle,
@@ -114,34 +114,45 @@ export const howItWorks: ItemWithIcon[] = [
 ];
 
 export const lessonFormats: Array<
-  ItemWithIcon & { price: string; audience: string; cta: string }
+  ItemWithIcon & {
+    audience: string;
+    cadence: string;
+    individualPrice: string;
+    duoPrice?: string;
+    cta: string;
+  }
 > = [
   {
-    title: "Mentoria individual",
+    title: "Pacote 4 aulas no mês",
     description:
-      "Para quem quer avanço acelerado, correção detalhada e um plano 100% adaptado.",
+      "1 aula por semana com horário definido. Ideal para manter constância com uma rotina leve e organizada.",
     icon: GraduationCap,
-    price: "a partir de R$ 320/mês",
-    audience: "Adultos e profissionais",
-    cta: "Quero aulas individuais",
+    audience: "Individual ou dupla",
+    cadence: "4 aulas mensais",
+    individualPrice: "R$ 280 individual",
+    duoPrice: "R$ 200 por pessoa*",
+    cta: "Quero o pacote semanal",
   },
   {
-    title: "Inglês para carreira",
+    title: "Pacote 8 aulas no mês",
     description:
-      "Foco em reuniões, entrevistas, apresentações, networking e comunicação internacional.",
+      "2 aulas por semana com horário definido. Indicado para quem quer acelerar o desenvolvimento e ganhar mais ritmo.",
     icon: BriefcaseBusiness,
-    price: "a partir de R$ 420/mês",
-    audience: "Profissionais e lideranças",
-    cta: "Quero inglês para trabalho",
+    audience: "Individual ou dupla",
+    cadence: "8 aulas mensais",
+    individualPrice: "R$ 480 individual",
+    duoPrice: "R$ 380 por pessoa*",
+    cta: "Quero o pacote intensivo",
   },
   {
-    title: "Programa teens",
+    title: "Aulas extras",
     description:
-      "Aulas envolventes com rotina, repertório funcional e incentivo constante à autonomia.",
+      "Aulas sem nenhum pacote adquirido. Você escolhe quantas aulas quer no mês e o horário será definido conforme disponibilidade.",
     icon: BookOpenCheck,
-    price: "a partir de R$ 280/mês",
-    audience: "Adolescentes",
-    cta: "Quero saber sobre teens",
+    audience: "Aulas avulsas",
+    cadence: "Quantidade flexível",
+    individualPrice: "R$ 120 por aula",
+    cta: "Quero agendar aulas extras",
   },
 ];
 
@@ -173,9 +184,9 @@ export const faqs = [
       "O formato principal é online ao vivo, com recursos digitais, materiais próprios e acompanhamento contínuo.",
   },
   {
-    question: "A aula experimental é gratuita?",
+    question: "A primeira aula é gratuita?",
     answer:
-      "Sim. A aula experimental funciona como um encontro estratégico para diagnóstico, alinhamento de objetivos e indicação da trilha ideal.",
+      "Sim. A primeira aula funciona como um encontro estratégico para diagnóstico, alinhamento de objetivos e indicação da trilha ideal.",
   },
   {
     question: "Quanto tempo leva para perceber resultado?",
@@ -246,7 +257,7 @@ export const freeMaterials = [
     format: "PDF",
   },
   {
-    title: "Workbook de conversação para aula experimental",
+    title: "Workbook de conversação para a primeira aula",
     description:
       "Material com perguntas, estruturas úteis e vocabulário para entrar na aula mais confiante.",
     format: "PDF",
@@ -275,46 +286,183 @@ export const studentTasks = [
 export const adminMetrics = [
   { label: "Leads no mês", value: "48" },
   { label: "Aulas experimentais agendadas", value: "19" },
-  { label: "Taxa de conversão", value: "39%" },
+  { label: "Novas matrículas", value: "39%" },
   { label: "Alunos ativos", value: "62" },
 ];
 
-export const levelQuestions = [
+export const levelTestGroups = [
   {
-    id: 1,
-    prompt: "Qual frase soa mais natural para falar sobre rotina?",
-    options: [
-      { text: "I go to the gym three times a week.", level: "A2" },
-      { text: "I am go gym three times in week.", level: "A1" },
-      { text: "I have been going to the gym regularly lately.", level: "B1" },
-    ],
-  },
-  {
-    id: 2,
-    prompt: "Como você diria que terminou uma tarefa antes do prazo?",
-    options: [
-      { text: "I finished it ahead of schedule.", level: "B1" },
-      { text: "I finish before the time.", level: "A2" },
-      { text: "I had finished before the deadline, which was a relief.", level: "B2" },
-    ],
-  },
-  {
-    id: 3,
-    prompt: "Qual resposta demonstra maior precisão para opinião?",
-    options: [
-      { text: "I think it's good.", level: "A2" },
+    id: "8-12",
+    label: "08 a 12 anos",
+    description:
+      "Perguntas mais leves, com foco em vocabulário, compreensão e construção de frases do dia a dia.",
+    resultBands: [
       {
-        text: "From my perspective, it is effective but could be simpler.",
-        level: "B2",
+        maxScore: 8,
+        label: "Starter",
+        description:
+          "A criança está começando a reconhecer palavras e estruturas básicas. O ideal é trabalhar vocabulário, escuta e frases curtas com bastante apoio.",
       },
-      { text: "It good because yes.", level: "A1" },
+      {
+        maxScore: 14,
+        label: "Básico em desenvolvimento",
+        description:
+          "Já existe uma boa base inicial. O próximo passo é ampliar repertório, ganhar segurança na leitura e praticar respostas mais completas.",
+      },
+      {
+        maxScore: 24,
+        label: "Básico avançando para intermediário",
+        description:
+          "Já demonstra boa compreensão para a faixa etária. Vale investir em conversação, expansão de vocabulário e construção de frases com mais autonomia.",
+      },
+    ],
+    questions: [
+      {
+        id: 1,
+        prompt: "Como você diria “Eu gosto de brincar no parque” em inglês?",
+        options: [
+          { text: "I like play in the park.", level: "A1" },
+          { text: "I like to play in the park.", level: "A2" },
+          { text: "I enjoy playing in the park after school.", level: "B1" },
+        ],
+      },
+      {
+        id: 2,
+        prompt: "Qual opção mostra melhor que a criança entendeu uma rotina?",
+        options: [
+          { text: "She wake up at seven every day.", level: "A1" },
+          { text: "She wakes up at seven every day.", level: "A2" },
+          { text: "She usually wakes up at seven and gets ready for school.", level: "B1" },
+        ],
+      },
+      {
+        id: 3,
+        prompt: "Como perguntar a idade de um amigo em inglês?",
+        options: [
+          { text: "How old are you?", level: "A2" },
+          { text: "How many years you have?", level: "A1" },
+          { text: "Would you mind telling me how old you are?", level: "B1" },
+        ],
+      },
+      {
+        id: 4,
+        prompt: "Qual frase fala melhor sobre o que a criança está fazendo agora?",
+        options: [
+          { text: "He is reading a book now.", level: "A2" },
+          { text: "He reading a book now.", level: "A1" },
+          { text: "He is quietly reading a new book in his room.", level: "B1" },
+        ],
+      },
+      {
+        id: 5,
+        prompt: "Qual resposta mostra mais vocabulário sobre escola?",
+        options: [
+          { text: "I have pencil and book.", level: "A1" },
+          { text: "I have a notebook, a pencil and an eraser.", level: "A2" },
+          { text: "I keep my notebook, pencils and colored pens in my backpack.", level: "B1" },
+        ],
+      },
+      {
+        id: 6,
+        prompt: "Como a criança pode dizer que gostou muito de uma aula?",
+        options: [
+          { text: "The class was very fun and I learned new words.", level: "B1" },
+          { text: "I like the class.", level: "A2" },
+          { text: "Class good.", level: "A1" },
+        ],
+      },
     ],
   },
-];
+  {
+    id: "12-plus",
+    label: "Maiores de 12",
+    description:
+      "Perguntas mais completas, com foco em leitura, escolha de estruturas e clareza na comunicação.",
+    resultBands: [
+      {
+        maxScore: 8,
+        label: "A1-A2",
+        description:
+          "Há uma base inicial de inglês. O foco agora deve ser consolidar estruturas básicas, ampliar vocabulário e ganhar segurança para se comunicar.",
+      },
+      {
+        maxScore: 14,
+        label: "A2-B1",
+        description:
+          "Já existe boa compreensão de situações do dia a dia. O próximo passo é desenvolver mais fluidez, autonomia e consistência na fala.",
+      },
+      {
+        maxScore: 24,
+        label: "B1-B2",
+        description:
+          "O aluno já demonstra repertório e compreensão mais sólidos. Vale aprofundar conversação, precisão e uso do inglês em contextos mais exigentes.",
+      },
+    ],
+    questions: [
+      {
+        id: 1,
+        prompt: "Qual frase soa mais natural para falar sobre rotina?",
+        options: [
+          { text: "I go to the gym three times a week.", level: "A2" },
+          { text: "I am go gym three times in week.", level: "A1" },
+          { text: "I have been going to the gym regularly lately.", level: "B1" },
+        ],
+      },
+      {
+        id: 2,
+        prompt: "Como você diria que terminou uma tarefa antes do prazo?",
+        options: [
+          { text: "I finished it ahead of schedule.", level: "B1" },
+          { text: "I finish before the time.", level: "A2" },
+          { text: "I had finished before the deadline, which was a relief.", level: "B2" },
+        ],
+      },
+      {
+        id: 3,
+        prompt: "Qual resposta demonstra maior precisão para opinião?",
+        options: [
+          { text: "I think it's good.", level: "A2" },
+          {
+            text: "From my perspective, it is effective but could be simpler.",
+            level: "B2",
+          },
+          { text: "It good because yes.", level: "A1" },
+        ],
+      },
+      {
+        id: 4,
+        prompt: "Qual opção expressa melhor um plano futuro?",
+        options: [
+          { text: "I will start the course next month.", level: "A2" },
+          { text: "I start course in next month.", level: "A1" },
+          { text: "I am planning to start the course next month if my schedule allows it.", level: "B1" },
+        ],
+      },
+      {
+        id: 5,
+        prompt: "Qual frase mostra melhor compreensão de trabalho ou estudos?",
+        options: [
+          { text: "I need improve my English for work.", level: "A1" },
+          { text: "I need to improve my English for work.", level: "A2" },
+          { text: "I need to improve my English because I deal with international clients.", level: "B1" },
+        ],
+      },
+      {
+        id: 6,
+        prompt: "Qual resposta está mais clara e natural para falar sobre dificuldades?",
+        options: [
+          { text: "I have difficulty understanding fast conversations.", level: "B1" },
+          { text: "I difficult understand fast talks.", level: "A1" },
+          { text: "Sometimes I don't understand when people speak too fast.", level: "A2" },
+        ],
+      },
+    ],
+  },
+] as const;
 
 export const ctaCards = [
   {
-    title: "Agende uma aula experimental",
+    title: "Agende sua primeira aula",
     description:
       "Descubra seu nível, entenda o melhor formato e receba uma proposta personalizada.",
     href: "/aula-experimental",

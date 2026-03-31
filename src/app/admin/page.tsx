@@ -6,7 +6,7 @@ import { SectionHeading } from "@/components/site/section-heading";
 
 export const metadata: Metadata = {
   title: "Admin",
-  description: "Painel administrativo básico para acompanhar leads, conversão e alunos ativos.",
+  description: "Painel administrativo básico para acompanhar contatos, aulas experimentais e alunos ativos.",
 };
 
 export default function AdminPage() {
@@ -14,8 +14,8 @@ export default function AdminPage() {
     <Container className="py-16 sm:py-20">
       <SectionHeading
         eyebrow="Painel administrativo"
-        title="Acompanhe os principais indicadores comerciais e operacionais."
-        description="Página pensada como ponto de partida para evoluir um backoffice simples com Supabase."
+        title="Acompanhe os principais indicadores de contato, agenda e matrículas."
+        description="Esta área reúne uma visão inicial do funcionamento comercial e operacional das aulas."
       />
       <div className="mt-10">
         <AdminDashboard />

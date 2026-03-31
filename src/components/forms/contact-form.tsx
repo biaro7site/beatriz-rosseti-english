@@ -8,6 +8,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { useLanguage } from "@/components/site/language-provider";
 
 const schema = z.object({
   name: z.string().min(2, "Informe seu nome."),
@@ -19,6 +20,7 @@ type FormValues = z.infer<typeof schema>;
 
 export function ContactForm() {
   const [status, setStatus] = useState<string | null>(null);
+  const { locale } = useLanguage();
   const {
     register,
     handleSubmit,
@@ -35,7 +37,10 @@ export function ContactForm() {
     });
 
     const data = (await response.json()) as { message?: string };
-    setStatus(data.message ?? "Mensagem enviada com sucesso.");
+    setStatus(
+      data.message ??
+        (locale === "pt" ? "Mensagem enviada com sucesso." : "Message sent successfully."),
+    );
     reset();
   }
 
@@ -43,23 +48,33 @@ export function ContactForm() {
     <form className="space-y-4" onSubmit={handleSubmit(onSubmit)}>
       <div className="grid gap-4 md:grid-cols-2">
         <div>
-          <Input placeholder="Nome completo" {...register("name")} />
+          <Input placeholder={locale === "pt" ? "Nome completo" : "Full name"} {...register("name")} />
           {errors.name ? <p className="mt-2 text-xs text-red-600">{errors.name.message}</p> : null}
         </div>
         <div>
-          <Input placeholder="E-mail" {...register("email")} />
+          <Input placeholder={locale === "pt" ? "E-mail" : "Email"} {...register("email")} />
           {errors.email ? <p className="mt-2 text-xs text-red-600">{errors.email.message}</p> : null}
         </div>
       </div>
       <div>
         <Textarea
-          placeholder="Quais são seus objetivos com o inglês? Conte também sua disponibilidade."
+          placeholder={
+            locale === "pt"
+              ? "Quais são seus objetivos com o inglês? Conte também sua disponibilidade."
+              : "What are your goals with English? Tell us about your availability as well."
+          }
           {...register("goal")}
         />
         {errors.goal ? <p className="mt-2 text-xs text-red-600">{errors.goal.message}</p> : null}
       </div>
       <Button disabled={isSubmitting}>
-        {isSubmitting ? "Enviando..." : "Quero falar sobre minhas aulas"}
+        {isSubmitting
+          ? locale === "pt"
+            ? "Enviando..."
+            : "Sending..."
+          : locale === "pt"
+            ? "Quero falar sobre minhas aulas"
+            : "I want to talk about my lessons"}
       </Button>
       {status ? <p className="text-sm text-[--foreground-muted]">{status}</p> : null}
     </form>

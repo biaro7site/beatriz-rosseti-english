@@ -14,13 +14,13 @@ export function AdminDashboard() {
       </div>
       <Card>
         <p className="text-xs uppercase tracking-[0.22em] text-[--foreground-soft]">
-          Pipeline comercial
+          Rotina administrativa
         </p>
         <div className="mt-5 grid gap-4 lg:grid-cols-3">
           {[
-            "Novos leads aguardando primeiro contato",
+            "Novos contatos aguardando primeiro retorno",
             "Aulas experimentais agendadas para esta semana",
-            "Alunos em período de onboarding e configuração de trilha",
+            "Alunos em início de trilha e organização de rotina",
           ].map((text) => (
             <div
               key={text}

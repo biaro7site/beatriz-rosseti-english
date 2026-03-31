@@ -1,24 +1,31 @@
-import type { Metadata } from "next";
+"use client";
+
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 
 import { Container } from "@/components/site/container";
 import { SectionHeading } from "@/components/site/section-heading";
 import { Card } from "@/components/ui/card";
+import { useLanguage } from "@/components/site/language-provider";
 import { blogPosts } from "@/content/site";
 
-export const metadata: Metadata = {
-  title: "Blog",
-  description: "Conteúdo para autoridade, SEO e educação do lead antes da matrícula.",
-};
-
 export default function BlogPage() {
+  const { locale } = useLanguage();
+
   return (
     <Container className="py-16 sm:py-20">
       <SectionHeading
         eyebrow="Blog"
-        title="Conteúdo para atrair, educar e aumentar a confiança no seu método."
-        description="O blog funciona como uma peça estratégica de SEO e autoridade para captação orgânica."
+        title={
+          locale === "pt"
+            ? "Conteúdos para estudar melhor, ganhar clareza e evoluir com mais confiança."
+            : "Content to study better, gain clarity and grow with more confidence."
+        }
+        description={
+          locale === "pt"
+            ? "Aqui a Beatriz compartilha orientações práticas sobre fluência, rotina de estudos e uso real do inglês."
+            : "Here Beatriz shares practical guidance on fluency, study routine and real-life use of English."
+        }
       />
       <div className="mt-10 grid gap-6">
         {blogPosts.map((post) => (
@@ -36,7 +43,7 @@ export default function BlogPage() {
                 href={`/blog/${post.slug}`}
                 className="mt-5 inline-flex items-center gap-2 text-sm font-medium text-[--brand-700]"
               >
-                Ler artigo
+                {locale === "pt" ? "Ler artigo" : "Read article"}
                 <ChevronRight className="h-4 w-4" />
               </Link>
             </div>

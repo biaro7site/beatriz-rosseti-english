@@ -4,6 +4,7 @@ import { z } from "zod";
 import { getSupabaseServerClient } from "@/lib/supabase";
 
 const schema = z.object({
+  ageGroup: z.string(),
   answers: z.record(z.string(), z.number()),
   result: z.string(),
 });
@@ -19,10 +20,20 @@ export async function POST(request: Request) {
   const supabase = getSupabaseServerClient();
 
   if (supabase) {
-    await supabase.from("level_tests").insert({
+    const payload = {
+      age_group: parsed.data.ageGroup,
       answers: parsed.data.answers,
       result: parsed.data.result,
-    });
+    };
+
+    const insertWithAgeGroup = await supabase.from("level_tests").insert(payload);
+
+    if (insertWithAgeGroup.error) {
+      await supabase.from("level_tests").insert({
+        answers: parsed.data.answers,
+        result: parsed.data.result,
+      });
+    }
   }
 
   return NextResponse.json({ ok: true });

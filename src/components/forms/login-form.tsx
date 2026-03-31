@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useLanguage } from "@/components/site/language-provider";
 
 const schema = z.object({
   email: z.email("Informe um e-mail válido."),
@@ -19,6 +20,7 @@ type FormValues = z.infer<typeof schema>;
 export function LoginForm() {
   const [status, setStatus] = useState<string | null>(null);
   const router = useRouter();
+  const { locale } = useLanguage();
   const {
     register,
     handleSubmit,
@@ -43,20 +45,30 @@ export function LoginForm() {
   return (
     <form className="space-y-4" onSubmit={handleSubmit(onSubmit)}>
       <div>
-        <Input placeholder="E-mail" {...register("email")} />
+        <Input placeholder={locale === "pt" ? "E-mail" : "Email"} {...register("email")} />
         {errors.email ? <p className="mt-2 text-xs text-red-600">{errors.email.message}</p> : null}
       </div>
       <div>
-        <Input type="password" placeholder="Senha" {...register("password")} />
-        {errors.password ? (
-          <p className="mt-2 text-xs text-red-600">{errors.password.message}</p>
-        ) : null}
+        <Input
+          type="password"
+          placeholder={locale === "pt" ? "Senha" : "Password"}
+          {...register("password")}
+        />
+        {errors.password ? <p className="mt-2 text-xs text-red-600">{errors.password.message}</p> : null}
       </div>
       <Button className="w-full" disabled={isSubmitting}>
-        {isSubmitting ? "Entrando..." : "Entrar na área do aluno"}
+        {isSubmitting
+          ? locale === "pt"
+            ? "Entrando..."
+            : "Signing in..."
+          : locale === "pt"
+            ? "Entrar na área do aluno"
+            : "Enter the student area"}
       </Button>
       <p className="text-xs text-[--foreground-soft]">
-        Demo: use qualquer e-mail válido e senha com 6+ caracteres.
+        {locale === "pt"
+          ? "Demo: use qualquer e-mail válido e senha com 6+ caracteres."
+          : "Demo: use any valid email and a password with 6+ characters."}
       </p>
       {status ? <p className="text-sm text-[--foreground-muted]">{status}</p> : null}
     </form>

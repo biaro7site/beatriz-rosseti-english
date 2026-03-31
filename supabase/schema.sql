@@ -19,10 +19,13 @@ create table if not exists public.contacts (
 create table if not exists public.level_tests (
   id uuid primary key default gen_random_uuid(),
   email text,
+  age_group text,
   answers jsonb not null,
   result text not null,
   created_at timestamptz not null default now()
 );
+
+alter table public.level_tests add column if not exists age_group text;
 
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,

@@ -1,25 +1,57 @@
-import type { Metadata } from "next";
+"use client";
 
 import { Container } from "@/components/site/container";
 import { SectionHeading } from "@/components/site/section-heading";
 import { Card } from "@/components/ui/card";
+import { useLanguage } from "@/components/site/language-provider";
 import { howItWorks } from "@/content/site";
 
-export const metadata: Metadata = {
-  title: "Metodologia",
-  description: "Conheça a metodologia com diagnóstico, plano de estudo e acompanhamento contínuo.",
-};
-
 export default function MetodologiaPage() {
+  const { locale } = useLanguage();
+
+  const localizedItems =
+    locale === "pt"
+      ? howItWorks
+      : [
+          {
+            ...howItWorks[0],
+            title: "1. Initial assessment",
+            description: "You take the placement test, answer a short form and schedule the first lesson.",
+          },
+          {
+            ...howItWorks[1],
+            title: "2. First lesson",
+            description: "We map goals, learning blocks and build a plan that fits your routine.",
+          },
+          {
+            ...howItWorks[2],
+            title: "3. Study plan",
+            description: "You receive a suggested path, ideal frequency, materials and short-term goals.",
+          },
+          {
+            ...howItWorks[3],
+            title: "4. Ongoing support",
+            description: "Each lesson generates feedback, tasks and recorded progress in the student area.",
+          },
+        ];
+
   return (
     <Container className="py-16 sm:py-20">
       <SectionHeading
-        eyebrow="Metodologia"
-        title="Menos aula aleatória, mais progresso guiado por estratégia."
-        description="A metodologia combina diagnóstico, planejamento, prática aplicada e feedback estruturado."
+        eyebrow={locale === "pt" ? "Metodologia" : "Method"}
+        title={
+          locale === "pt"
+            ? "Menos aula aleatória, mais progresso guiado por estratégia."
+            : "Less random learning, more progress guided by strategy."
+        }
+        description={
+          locale === "pt"
+            ? "A metodologia combina diagnóstico, planejamento, prática aplicada e feedback estruturado."
+            : "The method combines assessment, planning, applied practice and structured feedback."
+        }
       />
       <div className="mt-10 grid gap-6 md:grid-cols-2">
-        {howItWorks.map((item) => {
+        {localizedItems.map((item) => {
           const Icon = item.icon;
           return (
             <Card key={item.title}>
