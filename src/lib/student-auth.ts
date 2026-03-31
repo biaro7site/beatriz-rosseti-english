@@ -9,6 +9,7 @@ import {
 export const STUDENT_SESSION_COOKIE = "beatriz_student_access_token";
 export const STUDENT_REFRESH_COOKIE = "beatriz_student_refresh_token";
 export const STUDENT_NAME_COOKIE = "beatriz_student_name";
+export const STUDENT_ROLE_COOKIE = "beatriz_student_role";
 
 type StudentAuthState = {
   loggedIn: boolean;
@@ -146,12 +147,14 @@ export function setStudentSessionCookies(
   },
   session: Session,
   fullName: string,
+  role: "student" | "admin",
 ) {
   const options = getCookieOptions();
 
   cookieStore.set(STUDENT_SESSION_COOKIE, session.access_token, options);
   cookieStore.set(STUDENT_REFRESH_COOKIE, session.refresh_token, options);
   cookieStore.set(STUDENT_NAME_COOKIE, fullName, options);
+  cookieStore.set(STUDENT_ROLE_COOKIE, role, options);
 }
 
 export function clearStudentSessionCookies(cookieStore: {
@@ -160,4 +163,5 @@ export function clearStudentSessionCookies(cookieStore: {
   cookieStore.delete(STUDENT_SESSION_COOKIE);
   cookieStore.delete(STUDENT_REFRESH_COOKIE);
   cookieStore.delete(STUDENT_NAME_COOKIE);
+  cookieStore.delete(STUDENT_ROLE_COOKIE);
 }

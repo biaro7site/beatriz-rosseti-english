@@ -9,6 +9,7 @@ import {
   setStudentSessionCookies,
   STUDENT_NAME_COOKIE,
   STUDENT_REFRESH_COOKIE,
+  STUDENT_ROLE_COOKIE,
   STUDENT_SESSION_COOKIE,
 } from "@/lib/student-auth";
 
@@ -37,23 +38,65 @@ function getAuthRedirectUrl(request: Request) {
   return "http://localhost:3000/auth/callback?next=/reset-senha";
 }
 
+async function resolveProfileRole(userId: string): Promise<{
+  role: "student" | "admin";
+  fullName: string | null;
+}> {
+  const serverClient = getSupabaseServerClient();
+
+  if (!serverClient) {
+    return {
+      role: "student" as const,
+      fullName: null,
+    };
+  }
+
+  const { data: profile } = await serverClient
+    .from("profiles")
+    .select("role, full_name")
+    .eq("id", userId)
+    .maybeSingle();
+
+  return {
+    role: profile?.role === "admin" ? "admin" : "student",
+    fullName: profile?.full_name ?? null,
+  };
+}
+
 export async function GET() {
   const cookieStore = await cookies();
   const accessToken = cookieStore.get(STUDENT_SESSION_COOKIE)?.value;
   const refreshToken = cookieStore.get(STUDENT_REFRESH_COOKIE)?.value;
+  const roleCookie = cookieStore.get(STUDENT_ROLE_COOKIE)?.value;
   const authState = await getStudentAuthState(accessToken, refreshToken);
 
   if (!authState.loggedIn) {
     clearStudentSessionCookies(cookieStore);
-  } else if (authState.refreshedSession) {
-    setStudentSessionCookies(cookieStore, authState.refreshedSession, authState.fullName ?? "Aluno");
+  } else {
+    const resolvedRole = authState.role ?? (roleCookie === "admin" ? "admin" : "student");
+
+    if (authState.refreshedSession) {
+      setStudentSessionCookies(
+        cookieStore,
+        authState.refreshedSession,
+        authState.fullName ?? "Aluno",
+        resolvedRole,
+      );
+    }
+
+    return NextResponse.json({
+      ok: true,
+      loggedIn: true,
+      fullName: authState.fullName,
+      role: resolvedRole,
+    });
   }
 
   return NextResponse.json({
     ok: true,
-    loggedIn: authState.loggedIn,
-    fullName: authState.fullName,
-    role: authState.role,
+    loggedIn: false,
+    fullName: null,
+    role: null,
   });
 }
 
@@ -185,14 +228,14 @@ export async function POST(request: Request) {
     }
 
     if (signUp.data.session) {
-      setStudentSessionCookies(cookieStore, signUp.data.session, fullName);
-    return NextResponse.json({
-      ok: true,
-      message: "Conta criada com sucesso.",
-      redirectTo: "/area-do-aluno",
-      role: "student",
-    });
-  }
+      setStudentSessionCookies(cookieStore, signUp.data.session, fullName, "student");
+      return NextResponse.json({
+        ok: true,
+        message: "Conta criada com sucesso.",
+        redirectTo: "/area-do-aluno",
+        role: "student",
+      });
+    }
 
     cookieStore.set(STUDENT_NAME_COOKIE, fullName, {
       httpOnly: true,
@@ -222,38 +265,20 @@ export async function POST(request: Request) {
     );
   }
 
-  const serverClient = getSupabaseServerClient();
-  let fullName = signIn.data.user.user_metadata.full_name ?? signIn.data.user.email?.split("@")[0] ?? "Aluno";
+  const profile = await resolveProfileRole(signIn.data.user.id);
+  const fullName =
+    profile.fullName ??
+    (typeof signIn.data.user.user_metadata.full_name === "string"
+      ? signIn.data.user.user_metadata.full_name
+      : signIn.data.user.email?.split("@")[0] ?? "Aluno");
+  const role = profile.role;
 
-  if (serverClient) {
-    const { data: profile } = await serverClient
-      .from("profiles")
-      .select("full_name")
-      .eq("id", signIn.data.user.id)
-      .maybeSingle();
-
-    if (profile?.full_name) {
-      fullName = profile.full_name;
-    }
-  }
-
-  setStudentSessionCookies(cookieStore, signIn.data.session, fullName);
-
-  const role = signIn.data.user.user_metadata.role === "admin" ? "admin" : (() => {
-    if (serverClient) {
-      return undefined;
-    }
-    return "student";
-  })();
-  const authState = await getStudentAuthState(
-    signIn.data.session.access_token,
-    signIn.data.session.refresh_token,
-  );
+  setStudentSessionCookies(cookieStore, signIn.data.session, fullName, role);
 
   return NextResponse.json({
     ok: true,
     message: "Acesso liberado com sucesso.",
-    redirectTo: authState.role === "admin" ? "/admin" : "/area-do-aluno",
-    role: authState.role ?? role ?? "student",
+    redirectTo: role === "admin" ? "/admin" : "/area-do-aluno",
+    role,
   });
 }

@@ -9,7 +9,12 @@ import {
   removeScheduleSlot,
   setBookingStatus,
 } from "@/lib/schedule-service";
-import { getStudentAuthState, STUDENT_REFRESH_COOKIE, STUDENT_SESSION_COOKIE } from "@/lib/student-auth";
+import {
+  getStudentAuthState,
+  STUDENT_REFRESH_COOKIE,
+  STUDENT_ROLE_COOKIE,
+  STUDENT_SESSION_COOKIE,
+} from "@/lib/student-auth";
 
 const slotSchema = z.object({
   startsAt: z.string().datetime(),
@@ -37,8 +42,9 @@ async function ensureAdmin() {
   const cookieStore = await cookies();
   const accessToken = cookieStore.get(STUDENT_SESSION_COOKIE)?.value;
   const refreshToken = cookieStore.get(STUDENT_REFRESH_COOKIE)?.value;
+  const roleCookie = cookieStore.get(STUDENT_ROLE_COOKIE)?.value;
   const authState = await getStudentAuthState(accessToken, refreshToken);
-  return authState.loggedIn && authState.role === "admin";
+  return authState.loggedIn && (authState.role === "admin" || roleCookie === "admin");
 }
 
 export async function GET() {

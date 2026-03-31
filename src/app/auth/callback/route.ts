@@ -31,20 +31,25 @@ export async function GET(request: Request) {
       : data.user.email?.split("@")[0] ?? "Aluno";
 
   const serverClient = getSupabaseServerClient();
+  let role: "student" | "admin" = "student";
   if (serverClient) {
     const { data: profile } = await serverClient
       .from("profiles")
-      .select("full_name")
+      .select("full_name, role")
       .eq("id", data.user.id)
       .maybeSingle();
 
     if (profile?.full_name) {
       fullName = profile.full_name;
     }
+
+    if (profile?.role === "admin") {
+      role = "admin";
+    }
   }
 
   const cookieStore = await cookies();
-  setStudentSessionCookies(cookieStore, data.session, fullName);
+  setStudentSessionCookies(cookieStore, data.session, fullName, role);
 
   return NextResponse.redirect(new URL(next, request.url));
 }
