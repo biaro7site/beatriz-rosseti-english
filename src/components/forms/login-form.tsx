@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,6 +24,7 @@ export function LoginForm() {
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [sendingReset, setSendingReset] = useState(false);
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { locale } = useLanguage();
   const {
     register,
@@ -56,7 +57,14 @@ export function LoginForm() {
     setStatus(data.message ?? null);
 
     if (data.ok) {
-      router.push(data.redirectTo ?? (data.role === "admin" ? "/admin" : "/area-do-aluno"));
+      const next = searchParams.get("next");
+      const safeNext = next && next.startsWith("/") ? next : null;
+      const target =
+        data.role === "admin"
+          ? "/admin"
+          : safeNext ?? data.redirectTo ?? "/area-do-aluno";
+
+      router.push(target);
       router.refresh();
     }
   }
@@ -155,7 +163,16 @@ export function LoginForm() {
           </div>
         ) : null}
 
-        <Button className="w-full" disabled={isSubmitting}>
+        <button
+          type="submit"
+          disabled={isSubmitting}
+          className="flex h-12 w-full items-center justify-center rounded-full border px-5 text-sm font-medium shadow-[0_18px_40px_-24px_rgba(17,24,39,0.7)] transition-all duration-300 hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-100"
+          style={{
+            backgroundColor: isSubmitting ? "#b89274" : "#6b4226",
+            borderColor: isSubmitting ? "#b89274" : "#6b4226",
+            color: "#ffffff",
+          }}
+        >
           {isSubmitting
             ? locale === "pt"
               ? "Enviando..."
@@ -167,7 +184,7 @@ export function LoginForm() {
               : locale === "pt"
                 ? "Criar conta de aluno"
                 : "Create student account"}
-        </Button>
+        </button>
         <p className="text-xs text-[--foreground-soft]">
           {locale === "pt"
             ? "Alunos e administração usam este mesmo acesso. O sistema libera a área correta conforme o perfil da conta."

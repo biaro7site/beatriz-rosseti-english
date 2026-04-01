@@ -4,14 +4,14 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-medium transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[--ring] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 ring-offset-background",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-medium transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[--ring] focus-visible:ring-offset-2 disabled:pointer-events-none ring-offset-background",
   {
     variants: {
       variant: {
         default:
-          "bg-[--brand-700] px-5 py-3 text-white shadow-[0_18px_40px_-24px_rgba(17,24,39,0.7)] hover:-translate-y-0.5 hover:bg-[--brand-800]",
+          "bg-[--brand-700] px-5 py-3 text-white shadow-[0_18px_40px_-24px_rgba(17,24,39,0.7)] hover:-translate-y-0.5 hover:bg-[--brand-800] disabled:bg-[--brand-300] disabled:text-white disabled:shadow-none",
         secondary:
-          "border border-[--border-strong] bg-white/85 px-5 py-3 text-[--foreground] backdrop-blur hover:bg-white",
+          "border border-[--brand-300] bg-white px-5 py-3 text-[--foreground] shadow-[0_14px_30px_-24px_rgba(15,23,42,0.35)] backdrop-blur hover:-translate-y-0.5 hover:bg-[--surface] disabled:border-[--border] disabled:bg-white/90 disabled:text-[--foreground]",
         ghost: "px-3 py-2 text-[--foreground-muted] hover:text-[--foreground]",
       },
       size: {

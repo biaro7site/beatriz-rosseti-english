@@ -35,7 +35,6 @@ export const navigation = [
   { label: "Sobre", href: "/sobre" },
   { label: "Metodologia", href: "/metodologia" },
   { label: "Aulas", href: "/aulas" },
-  { label: "Primeira aula", href: "/aula-experimental" },
   { label: "Teste de nível", href: "/teste-de-nivel" },
   { label: "Depoimentos", href: "/depoimentos" },
   { label: "Blog", href: "/blog" },
@@ -462,10 +461,10 @@ export const levelTestGroups = [
 
 export const ctaCards = [
   {
-    title: "Agende sua primeira aula",
+    title: "Agende suas aulas",
     description:
       "Descubra seu nível, entenda o melhor formato e receba uma proposta personalizada.",
-    href: "/aula-experimental",
+    href: "/login?next=%2Fagendamento",
     icon: CalendarCheck2,
   },
   {

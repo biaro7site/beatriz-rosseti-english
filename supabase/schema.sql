@@ -88,6 +88,10 @@ create table if not exists public.bookings (
   last_name text not null,
   email text not null,
   phone text not null,
+  plan_id text,
+  plan_name text,
+  lesson_mode text,
+  amount_due text,
   payment_method text not null,
   status text not null default 'processing' check (status in ('processing', 'confirmed', 'cancelled')),
   expires_at timestamptz,
@@ -103,6 +107,10 @@ create table if not exists public.admin_notes (
 alter table public.schedule_slots add column if not exists availability_status text not null default 'available';
 alter table public.schedule_slots add column if not exists blocked_note text;
 alter table public.bookings add column if not exists expires_at timestamptz;
+alter table public.bookings add column if not exists plan_id text;
+alter table public.bookings add column if not exists plan_name text;
+alter table public.bookings add column if not exists lesson_mode text;
+alter table public.bookings add column if not exists amount_due text;
 
 alter table public.leads enable row level security;
 alter table public.contacts enable row level security;

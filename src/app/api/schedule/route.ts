@@ -10,6 +10,10 @@ const bookingSchema = z.object({
   lastName: z.string().min(2),
   email: z.email(),
   phone: z.string().min(8),
+  planId: z.string().min(2).optional(),
+  planName: z.string().min(2).optional(),
+  lessonMode: z.string().min(2).optional(),
+  amountDue: z.string().min(2).optional(),
   paymentMethod: z.string().min(2),
 });
 

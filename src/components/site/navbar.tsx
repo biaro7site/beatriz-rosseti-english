@@ -18,7 +18,6 @@ const navLabels = {
     "About",
     "Method",
     "Lessons",
-    "First lesson",
     "Placement test",
     "Testimonials",
     "Blog",
@@ -49,7 +48,10 @@ export function Navbar() {
     let mounted = true;
 
     async function loadStudentSession() {
-      const response = await fetch("/api/student-auth", { cache: "no-store" });
+      const response = await fetch("/api/student-auth", {
+        cache: "no-store",
+        credentials: "include",
+      });
       const data = (await response.json()) as {
         loggedIn?: boolean;
         fullName?: string | null;
@@ -76,6 +78,7 @@ export function Navbar() {
     await fetch("/api/student-auth", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      credentials: "include",
       body: JSON.stringify({ mode: "logout" }),
     });
 
@@ -150,8 +153,8 @@ export function Navbar() {
               </Button>
             </Link>
           )}
-          <Link href="/aula-experimental">
-            <Button>{locale === "pt" ? "Agendar aula" : "Book lesson"}</Button>
+          <Link href="/login?next=%2Fagendamento">
+            <Button>{locale === "pt" ? "Agendar aula" : "Schedule lessons"}</Button>
           </Link>
         </div>
 

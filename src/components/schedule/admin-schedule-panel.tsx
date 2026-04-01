@@ -19,6 +19,10 @@ type ScheduleItem = {
     lastName: string;
     email: string;
     phone: string;
+    planId: string | null;
+    planName: string | null;
+    lessonMode: string | null;
+    amountDue: string | null;
     paymentMethod: string;
     status: "processing" | "confirmed" | "cancelled";
     expiresAt: string | null;
@@ -187,6 +191,29 @@ export function AdminSchedulePanel() {
     schedule.forEach((slot) => map.set(getSlotKeyFromIso(slot.startsAt), slot));
     return map;
   }, [schedule]);
+
+  useEffect(() => {
+    if (!selectedCell) return;
+
+    const refreshedSlot = slotMap.get(selectedCell.key) ?? null;
+
+    if (
+      selectedCell.slot?.id !== refreshedSlot?.id ||
+      selectedCell.slot?.status !== refreshedSlot?.status ||
+      selectedCell.slot?.booking?.id !== refreshedSlot?.booking?.id ||
+      selectedCell.slot?.booking?.status !== refreshedSlot?.booking?.status ||
+      selectedCell.slot?.booking?.expiresAt !== refreshedSlot?.booking?.expiresAt
+    ) {
+      setSelectedCell((current) =>
+        current
+          ? {
+              ...current,
+              slot: refreshedSlot,
+            }
+          : current,
+      );
+    }
+  }, [selectedCell, slotMap]);
 
   const pendingCount = useMemo(
     () => schedule.filter((slot) => slot.status === "processing").length,
@@ -500,6 +527,15 @@ export function AdminSchedulePanel() {
                     </p>
                     <p>{selectedCell.slot.booking.email}</p>
                     <p>{selectedCell.slot.booking.phone}</p>
+                    {selectedCell.slot.booking.planName ? (
+                      <p>Plano: {selectedCell.slot.booking.planName}</p>
+                    ) : null}
+                    {selectedCell.slot.booking.lessonMode ? (
+                      <p>Formato: {selectedCell.slot.booking.lessonMode}</p>
+                    ) : null}
+                    {selectedCell.slot.booking.amountDue ? (
+                      <p>Valor esperado: {selectedCell.slot.booking.amountDue}</p>
+                    ) : null}
                     <p>Pagamento: {selectedCell.slot.booking.paymentMethod}</p>
                     {selectedCell.slot.booking.status === "processing" ? (
                       <p className="mt-2 text-amber-700">
@@ -507,12 +543,17 @@ export function AdminSchedulePanel() {
                       </p>
                     ) : null}
                     <div className="mt-4 flex flex-wrap gap-3">
-                      <Button type="button" onClick={() => void updateBookingStatus(selectedCell.slot!.booking!.id, "confirmed")}>
+                      <Button
+                        type="button"
+                        className="!bg-[--brand-700] !text-white hover:!bg-[--brand-800]"
+                        onClick={() => void updateBookingStatus(selectedCell.slot!.booking!.id, "confirmed")}
+                      >
                         Confirmar pagamento
                       </Button>
                       <Button
                         type="button"
                         variant="secondary"
+                        className="!border-[--brand-300] !bg-white !text-[--foreground]"
                         onClick={() => void updateBookingStatus(selectedCell.slot!.booking!.id, "processing")}
                       >
                         Manter pendente
@@ -520,6 +561,7 @@ export function AdminSchedulePanel() {
                       <Button
                         type="button"
                         variant="secondary"
+                        className="!border-[--brand-300] !bg-white !text-[--foreground]"
                         onClick={() => void updateBookingStatus(selectedCell.slot!.booking!.id, "cancelled")}
                       >
                         Cancelar reserva
@@ -543,7 +585,12 @@ export function AdminSchedulePanel() {
                       <Button type="button" onClick={() => void createSlot("available")}>
                         Liberar horário
                       </Button>
-                      <Button type="button" variant="secondary" onClick={() => void createSlot("blocked")}>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        className="!border-[--brand-300] !bg-white !text-[--foreground]"
+                        onClick={() => void createSlot("blocked")}
+                      >
                         Marcar indisponível
                       </Button>
                     </>
@@ -552,11 +599,21 @@ export function AdminSchedulePanel() {
                       <Button type="button" onClick={() => void updateSlot("available")}>
                         Deixar livre
                       </Button>
-                      <Button type="button" variant="secondary" onClick={() => void updateSlot("blocked")}>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        className="!border-[--brand-300] !bg-white !text-[--foreground]"
+                        onClick={() => void updateSlot("blocked")}
+                      >
                         Bloquear horário
                       </Button>
                       {!selectedCell.slot.booking ? (
-                        <Button type="button" variant="secondary" onClick={() => void removeSlot()}>
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          className="!border-[--brand-300] !bg-white !text-[--foreground]"
+                          onClick={() => void removeSlot()}
+                        >
                           Remover da agenda
                         </Button>
                       ) : null}

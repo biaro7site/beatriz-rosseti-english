@@ -19,6 +19,7 @@ import {
   stats,
   testimonials,
 } from "@/content/site";
+import { lessonPlanDefinitions } from "@/lib/lesson-plans";
 
 type Locale = "pt" | "en";
 
@@ -30,7 +31,7 @@ const homeCopy = {
     title: "Fluência construída com clareza, constância e acompanhamento de verdade.",
     description:
       "Aulas de inglês para adultos, profissionais e teens que querem evoluir com estratégia, materiais bem selecionados e uma rotina de estudo mais organizada.",
-    primaryCta: "Agendar primeira aula",
+    primaryCta: "Entrar para agendar",
     whatsappCta: "Falar no WhatsApp",
     highlights: ["teste de nível", "aulas online ao vivo", "área do aluno", "suporte próximo"],
     heroCardEyebrow: "Resultado com direção",
@@ -191,7 +192,7 @@ const homeCopy = {
     title: "Fluency built with clarity, consistency and real support.",
     description:
       "English lessons for adults, professionals and teens who want to grow with strategy, carefully selected materials and a more organized study routine.",
-    primaryCta: "Book your first lesson",
+    primaryCta: "Sign in to schedule",
     whatsappCta: "Chat on WhatsApp",
     highlights: ["placement test", "live online lessons", "student area", "close support"],
     heroCardEyebrow: "Results with direction",
@@ -367,7 +368,7 @@ export function HomeContent() {
               {copy.description}
             </p>
             <div className="mt-8 flex flex-col gap-4 sm:flex-row">
-              <Link href="/aula-experimental">
+              <Link href="/login?next=%2Fagendamento">
                 <Button
                   size="lg"
                   className="border border-transparent bg-[linear-gradient(135deg,#8a5b36,#6b4226)] text-white shadow-[0_20px_45px_-24px_rgba(107,66,38,0.9)] hover:-translate-y-1 hover:bg-[linear-gradient(135deg,#9a6a42,#6b4226)]"
@@ -545,7 +546,9 @@ export function HomeContent() {
                     ) : null}
                   </div>
                   <Link
-                    href="/contato"
+                    href={`/login?next=${encodeURIComponent(
+                      `/agendamento?plan=${lessonPlanDefinitions[index].id}`,
+                    )}`}
                     className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-[--brand-700]"
                   >
                     {copy.lessonFormats.items[index].cta}

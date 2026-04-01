@@ -25,6 +25,10 @@ export type ScheduleView = {
     lastName: string;
     email: string;
     phone: string;
+    planId: string | null;
+    planName: string | null;
+    lessonMode: string | null;
+    amountDue: string | null;
     paymentMethod: string;
     status: "processing" | "confirmed" | "cancelled";
     expiresAt: string | null;
@@ -84,7 +88,9 @@ async function fetchScheduleFromSupabase() {
 
   const modernBookings = await supabase
     .from("bookings")
-    .select("id, slot_id, first_name, last_name, email, phone, payment_method, status, expires_at, created_at")
+    .select(
+      "id, slot_id, first_name, last_name, email, phone, plan_id, plan_name, lesson_mode, amount_due, payment_method, status, expires_at, created_at",
+    )
     .order("created_at", { ascending: false });
 
   if (!modernSlots.error && !modernBookings.error && modernSlots.data && modernBookings.data) {
@@ -103,6 +109,10 @@ async function fetchScheduleFromSupabase() {
         lastName: booking.last_name,
         email: booking.email,
         phone: booking.phone,
+        planId: booking.plan_id,
+        planName: booking.plan_name,
+        lessonMode: booking.lesson_mode,
+        amountDue: booking.amount_due,
         paymentMethod: booking.payment_method,
         status: booking.status,
         expiresAt: booking.expires_at,
@@ -136,12 +146,16 @@ async function fetchScheduleFromSupabase() {
     bookings: legacyBookings.data.map((booking) => ({
       id: booking.id,
       slotId: booking.slot_id,
-      firstName: booking.first_name,
-      lastName: booking.last_name,
-      email: booking.email,
-      phone: booking.phone,
-      paymentMethod: booking.payment_method,
-      status: booking.status,
+        firstName: booking.first_name,
+        lastName: booking.last_name,
+        email: booking.email,
+        phone: booking.phone,
+        planId: null,
+        planName: null,
+        lessonMode: null,
+        amountDue: null,
+        paymentMethod: booking.payment_method,
+        status: booking.status,
       expiresAt:
         booking.status === "processing"
           ? new Date(new Date(booking.created_at).getTime() + 2 * 24 * 60 * 60 * 1000).toISOString()
@@ -215,6 +229,10 @@ export async function listSchedule() {
             lastName: activeBooking.lastName,
             email: activeBooking.email,
             phone: activeBooking.phone,
+            planId: activeBooking.planId,
+            planName: activeBooking.planName,
+            lessonMode: activeBooking.lessonMode,
+            amountDue: activeBooking.amountDue,
             paymentMethod: activeBooking.paymentMethod,
             status: activeBooking.status as "processing" | "confirmed" | "cancelled",
             expiresAt: activeBooking.expiresAt,
@@ -333,6 +351,10 @@ export async function addBooking(input: {
   lastName: string;
   email: string;
   phone: string;
+  planId?: string;
+  planName?: string;
+  lessonMode?: string;
+  amountDue?: string;
   paymentMethod: string;
 }) {
   await cleanupExpiredBookings();
@@ -374,6 +396,10 @@ export async function addBooking(input: {
       last_name: input.lastName,
       email: input.email,
       phone: input.phone,
+      plan_id: input.planId ?? null,
+      plan_name: input.planName ?? null,
+      lesson_mode: input.lessonMode ?? null,
+      amount_due: input.amountDue ?? null,
       payment_method: input.paymentMethod,
       status: "processing",
       expires_at: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString(),

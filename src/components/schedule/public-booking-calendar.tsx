@@ -10,10 +10,13 @@ import {
   Lock,
 } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 
+import { useLanguage } from "@/components/site/language-provider";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { getLessonModeOptions, getLessonPlan, lessonPlanDefinitions, type LessonModeId, type LessonPlanId } from "@/lib/lesson-plans";
 
 type ScheduleItem = {
   id: string;
@@ -27,6 +30,10 @@ type ScheduleItem = {
     lastName: string;
     email: string;
     phone: string;
+    planId: string | null;
+    planName: string | null;
+    lessonMode: string | null;
+    amountDue: string | null;
     paymentMethod: string;
     status: "processing" | "confirmed" | "cancelled";
     expiresAt: string | null;
@@ -104,9 +111,13 @@ function getMonthDays(baseMonth: Date) {
 }
 
 export function PublicBookingCalendar() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const { locale } = useLanguage();
   const [schedule, setSchedule] = useState<ScheduleItem[]>([]);
   const [selectedSlotId, setSelectedSlotId] = useState("");
   const [selectedDayKey, setSelectedDayKey] = useState<string | null>(null);
+  const [selectedPlanId, setSelectedPlanId] = useState<LessonPlanId>("package-4");
   const [visibleMonth, setVisibleMonth] = useState(() => {
     const now = new Date();
     return new Date(now.getFullYear(), now.getMonth(), 1);
@@ -119,20 +130,48 @@ export function PublicBookingCalendar() {
     lastName: string;
     email: string;
     phone: string;
+    lessonMode: LessonModeId;
     paymentMethod: PaymentMethod;
   }>({
     firstName: "",
     lastName: "",
     email: "",
     phone: "",
+    lessonMode: "individual",
     paymentMethod: paymentMethods[0].value,
   });
+
+  const selectedPlan = useMemo(() => getLessonPlan(selectedPlanId), [selectedPlanId]);
+  const lessonModeOptions = useMemo(() => getLessonModeOptions(selectedPlanId), [selectedPlanId]);
+  const selectedMode = useMemo(
+    () => lessonModeOptions.find((option) => option.id === form.lessonMode) ?? lessonModeOptions[0] ?? null,
+    [form.lessonMode, lessonModeOptions],
+  );
+
+  useEffect(() => {
+    const planParam = searchParams.get("plan");
+    if (planParam === "package-4" || planParam === "package-8" || planParam === "extra-lessons") {
+      setSelectedPlanId(planParam);
+    }
+  }, [searchParams]);
+
+  useEffect(() => {
+    if (!lessonModeOptions.some((option) => option.id === form.lessonMode)) {
+      setForm((current) => ({
+        ...current,
+        lessonMode: lessonModeOptions[0]?.id ?? "individual",
+      }));
+    }
+  }, [form.lessonMode, lessonModeOptions]);
 
   useEffect(() => {
     let active = true;
 
     async function loadStudentDefaults() {
-      const response = await fetch("/api/student-auth", { cache: "no-store" });
+      const response = await fetch("/api/student-auth", {
+        cache: "no-store",
+        credentials: "include",
+      });
       const data = (await response.json()) as {
         loggedIn?: boolean;
         fullName?: string | null;
@@ -162,7 +201,10 @@ export function PublicBookingCalendar() {
 
   async function loadSchedule() {
     setLoading(true);
-    const response = await fetch("/api/schedule", { cache: "no-store" });
+    const response = await fetch("/api/schedule", {
+      cache: "no-store",
+      credentials: "include",
+    });
     const data = (await response.json()) as { schedule?: ScheduleItem[] };
     const nextSchedule = data.schedule ?? [];
     setSchedule(nextSchedule);
@@ -217,6 +259,12 @@ export function PublicBookingCalendar() {
     setStatus(null);
   }
 
+  function selectPlan(planId: LessonPlanId) {
+    setSelectedPlanId(planId);
+    setStatus(null);
+    router.replace(`/agendamento?plan=${planId}`, { scroll: false });
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
@@ -231,10 +279,19 @@ export function PublicBookingCalendar() {
     const response = await fetch("/api/schedule", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      credentials: "include",
       body: JSON.stringify({
         slotId: selectedSlotId,
         startsAt: selectedSlot.startsAt,
-        ...form,
+        firstName: form.firstName,
+        lastName: form.lastName,
+        email: form.email,
+        phone: form.phone,
+        planId: selectedPlan?.id,
+        planName: selectedPlan?.title.pt,
+        lessonMode: selectedMode?.label.pt ?? null,
+        amountDue: selectedMode?.amountDue ?? null,
+        paymentMethod: form.paymentMethod,
       }),
     });
 
@@ -242,13 +299,16 @@ export function PublicBookingCalendar() {
     setStatus(data.message ?? "Não foi possível concluir o agendamento.");
 
     if (data.ok) {
-      setForm({
-        firstName: "",
-        lastName: "",
-        email: "",
-        phone: "",
-        paymentMethod: paymentMethods[0].value,
+      await fetch("/api/student-auth", {
+        cache: "no-store",
+        credentials: "include",
       });
+      setForm((current) => ({
+        ...current,
+        phone: "",
+        lessonMode: lessonModeOptions[0]?.id ?? current.lessonMode,
+        paymentMethod: paymentMethods[0].value,
+      }));
       setSelectedSlotId("");
       await loadSchedule();
     }
@@ -467,10 +527,39 @@ export function PublicBookingCalendar() {
 
         <div className="space-y-6">
           <Card>
-            <h3 className="font-serif text-3xl text-[--foreground]">Finalizar reserva</h3>
+            <h3 className="font-serif text-3xl text-[--foreground]">
+              {locale === "pt" ? "Finalizar reserva" : "Complete your booking"}
+            </h3>
             <p className="mt-3 text-sm leading-7 text-[--foreground-muted]">
               Preencha seus dados para enviar a solicitação e manter o horário bloqueado até a confirmação.
             </p>
+
+            <div className="mt-5">
+              <p className="text-sm uppercase tracking-[0.18em] text-[--foreground-soft]">
+                {locale === "pt" ? "Plano escolhido" : "Selected plan"}
+              </p>
+              <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                {lessonPlanDefinitions.map((plan) => (
+                  <button
+                    key={plan.id}
+                    type="button"
+                    onClick={() => selectPlan(plan.id)}
+                    className={`rounded-[1.5rem] border p-4 text-left transition hover:-translate-y-1 hover:shadow-[0_18px_40px_-32px_rgba(17,24,39,0.25)] ${
+                      selectedPlanId === plan.id
+                        ? "border-[--brand-500] bg-[--brand-50] ring-2 ring-[--brand-400]"
+                        : "border-[--border] bg-white"
+                    }`}
+                  >
+                    <p className="font-medium text-[--foreground]">{plan.title[locale]}</p>
+                    <p className="mt-2 text-xs text-[--foreground-muted]">
+                      {getLessonModeOptions(plan.id)
+                        .map((option) => `${option.label[locale]}: ${option.amountDue}`)
+                        .join(" • ")}
+                    </p>
+                  </button>
+                ))}
+              </div>
+            </div>
 
             <div className="mt-5 rounded-[1.5rem] bg-[--surface] p-4">
               <p className="text-sm uppercase tracking-[0.18em] text-[--foreground-soft]">
@@ -533,6 +622,25 @@ export function PublicBookingCalendar() {
                 <p className="mb-2 text-xs text-[--foreground-soft]">
                   Nome, sobrenome e e-mail foram preenchidos com a conta do aluno.
                 </p>
+                <label className="mb-2 block text-sm text-[--foreground-muted]">
+                  {selectedPlan?.modeLabel[locale] ?? (locale === "pt" ? "Formato da aula" : "Lesson format")}
+                </label>
+                <select
+                  value={form.lessonMode}
+                  onChange={(event) =>
+                    setForm((current) => ({
+                      ...current,
+                      lessonMode: event.target.value as LessonModeId,
+                    }))
+                  }
+                  className="mb-4 flex h-12 w-full rounded-[1.5rem] border border-[--border] bg-white px-4 text-sm text-[--foreground] outline-none transition focus:border-[--brand-400]"
+                >
+                  {lessonModeOptions.map((option) => (
+                    <option key={option.id} value={option.id}>
+                      {option.label[locale]} • {option.amountDue}
+                    </option>
+                  ))}
+                </select>
                 <label className="mb-2 flex items-center gap-2 text-sm text-[--foreground-muted]">
                   <CreditCard className="h-4 w-4" /> Forma de pagamento
                 </label>
@@ -554,7 +662,14 @@ export function PublicBookingCalendar() {
                 </select>
               </div>
               <div className="rounded-[1.5rem] border border-[--border] bg-[--surface] p-4 text-sm leading-7 text-[--foreground-muted]">
-                <p className="font-medium text-[--foreground]">Depois da reserva</p>
+                <p className="font-medium text-[--foreground]">
+                  {locale === "pt" ? "Resumo do plano" : "Plan summary"}
+                </p>
+                <p className="mt-2">
+                  {selectedPlan
+                    ? `${selectedPlan.title[locale]} • ${selectedMode?.label[locale] ?? ""} • ${selectedMode?.amountDue ?? ""}`
+                    : ""}
+                </p>
                 <p className="mt-2">
                   O horário fica em processamento e bloqueado para outros alunos por até 2 dias. Assim
                   que o pagamento for confirmado, a Beatriz marca a aula como confirmada.

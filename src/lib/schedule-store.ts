@@ -16,6 +16,10 @@ export type BookingRecord = {
   lastName: string;
   email: string;
   phone: string;
+  planId: string | null;
+  planName: string | null;
+  lessonMode: string | null;
+  amountDue: string | null;
   paymentMethod: string;
   status: BookingStatus;
   expiresAt: string | null;
@@ -173,6 +177,10 @@ export function createBooking(input: {
   lastName: string;
   email: string;
   phone: string;
+  planId?: string;
+  planName?: string;
+  lessonMode?: string;
+  amountDue?: string;
   paymentMethod: string;
 }) {
   const store = getStore();
@@ -201,6 +209,10 @@ export function createBooking(input: {
     lastName: input.lastName,
     email: input.email,
     phone: input.phone,
+    planId: input.planId ?? null,
+    planName: input.planName ?? null,
+    lessonMode: input.lessonMode ?? null,
+    amountDue: input.amountDue ?? null,
     paymentMethod: input.paymentMethod,
     status: "processing",
     expiresAt: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString(),

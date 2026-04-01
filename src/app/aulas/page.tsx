@@ -8,6 +8,7 @@ import { SectionHeading } from "@/components/site/section-heading";
 import { Card } from "@/components/ui/card";
 import { useLanguage } from "@/components/site/language-provider";
 import { lessonFormats } from "@/content/site";
+import { lessonPlanDefinitions } from "@/lib/lesson-plans";
 
 export default function AulasPage() {
   const { locale } = useLanguage();
@@ -62,8 +63,11 @@ export default function AulasPage() {
       <div className="mt-10 grid gap-6 lg:grid-cols-3">
         {lessonFormats.map((item, index) => {
           const Icon = item.icon;
+          const targetHref = `/login?next=${encodeURIComponent(
+            `/agendamento?plan=${lessonPlanDefinitions[index].id}`,
+          )}`;
           return (
-            <Link key={item.title} href="/contato" className="block h-full">
+            <Link key={item.title} href={targetHref} className="block h-full">
               <Card className="flex h-full flex-col transition duration-300 hover:-translate-y-1 hover:scale-[1.02] hover:shadow-[0_28px_60px_-30px_rgba(15,23,42,0.18)]">
                 <div className="inline-flex rounded-full bg-[--brand-50] p-3 text-[--brand-700]">
                   <Icon className="h-5 w-5" />
@@ -85,7 +89,7 @@ export default function AulasPage() {
                   ) : null}
                 </div>
                 <span className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-[--brand-700]">
-                  {locale === "pt" ? "Solicitar proposta" : "Request a proposal"}
+                  {locale === "pt" ? "Escolher este plano" : "Choose this plan"}
                   <ChevronRight className="h-4 w-4" />
                 </span>
               </Card>
