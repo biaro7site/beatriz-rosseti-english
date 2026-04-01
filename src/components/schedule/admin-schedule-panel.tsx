@@ -546,6 +546,7 @@ export function AdminSchedulePanel() {
                       <Button
                         type="button"
                         className="!bg-[--brand-700] !text-white hover:!bg-[--brand-800]"
+                        style={{ backgroundColor: "#6b4226", borderColor: "#6b4226", color: "#ffffff" }}
                         onClick={() => void updateBookingStatus(selectedCell.slot!.booking!.id, "confirmed")}
                       >
                         Confirmar pagamento
@@ -554,6 +555,7 @@ export function AdminSchedulePanel() {
                         type="button"
                         variant="secondary"
                         className="!border-[--brand-300] !bg-white !text-[--foreground]"
+                        style={{ backgroundColor: "#ffffff", borderColor: "#d6c1ad", color: "#1f2937" }}
                         onClick={() => void updateBookingStatus(selectedCell.slot!.booking!.id, "processing")}
                       >
                         Manter pendente
@@ -562,6 +564,7 @@ export function AdminSchedulePanel() {
                         type="button"
                         variant="secondary"
                         className="!border-[--brand-300] !bg-white !text-[--foreground]"
+                        style={{ backgroundColor: "#ffffff", borderColor: "#d6c1ad", color: "#1f2937" }}
                         onClick={() => void updateBookingStatus(selectedCell.slot!.booking!.id, "cancelled")}
                       >
                         Cancelar reserva
@@ -582,13 +585,18 @@ export function AdminSchedulePanel() {
                 <div className="flex flex-wrap gap-3">
                   {!selectedCell.slot ? (
                     <>
-                      <Button type="button" onClick={() => void createSlot("available")}>
+                      <Button
+                        type="button"
+                        style={{ backgroundColor: "#6b4226", borderColor: "#6b4226", color: "#ffffff" }}
+                        onClick={() => void createSlot("available")}
+                      >
                         Liberar horário
                       </Button>
                       <Button
                         type="button"
                         variant="secondary"
                         className="!border-[--brand-300] !bg-white !text-[--foreground]"
+                        style={{ backgroundColor: "#ffffff", borderColor: "#d6c1ad", color: "#1f2937" }}
                         onClick={() => void createSlot("blocked")}
                       >
                         Marcar indisponível
@@ -596,13 +604,18 @@ export function AdminSchedulePanel() {
                     </>
                   ) : (
                     <>
-                      <Button type="button" onClick={() => void updateSlot("available")}>
+                      <Button
+                        type="button"
+                        style={{ backgroundColor: "#6b4226", borderColor: "#6b4226", color: "#ffffff" }}
+                        onClick={() => void updateSlot("available")}
+                      >
                         Deixar livre
                       </Button>
                       <Button
                         type="button"
                         variant="secondary"
                         className="!border-[--brand-300] !bg-white !text-[--foreground]"
+                        style={{ backgroundColor: "#ffffff", borderColor: "#d6c1ad", color: "#1f2937" }}
                         onClick={() => void updateSlot("blocked")}
                       >
                         Bloquear horário
@@ -612,6 +625,7 @@ export function AdminSchedulePanel() {
                           type="button"
                           variant="secondary"
                           className="!border-[--brand-300] !bg-white !text-[--foreground]"
+                          style={{ backgroundColor: "#ffffff", borderColor: "#d6c1ad", color: "#1f2937" }}
                           onClick={() => void removeSlot()}
                         >
                           Remover da agenda
@@ -647,7 +661,16 @@ export function AdminSchedulePanel() {
                 value={newNote}
                 onChange={(event) => setNewNote(event.target.value)}
               />
-              <Button type="button" onClick={() => void addNote()} disabled={savingNote}>
+              <Button
+                type="button"
+                style={{
+                  backgroundColor: savingNote ? "#b89274" : "#6b4226",
+                  borderColor: savingNote ? "#b89274" : "#6b4226",
+                  color: "#ffffff",
+                }}
+                onClick={() => void addNote()}
+                disabled={savingNote}
+              >
                 {savingNote ? <Loader2 className="h-4 w-4 animate-spin" /> : "Salvar"}
               </Button>
             </div>

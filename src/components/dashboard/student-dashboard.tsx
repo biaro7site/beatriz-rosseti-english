@@ -301,7 +301,11 @@ export function StudentDashboard() {
               value={newNote}
               onChange={(event) => setNewNote(event.target.value)}
             />
-            <Button type="button" onClick={addNote}>
+            <Button
+              type="button"
+              style={{ backgroundColor: "#6b4226", borderColor: "#6b4226", color: "#ffffff" }}
+              onClick={addNote}
+            >
               {locale === "pt" ? "Salvar" : "Save"}
             </Button>
           </div>
