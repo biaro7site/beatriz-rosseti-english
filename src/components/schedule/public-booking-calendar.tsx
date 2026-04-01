@@ -128,6 +128,38 @@ export function PublicBookingCalendar() {
     paymentMethod: paymentMethods[0].value,
   });
 
+  useEffect(() => {
+    let active = true;
+
+    async function loadStudentDefaults() {
+      const response = await fetch("/api/student-auth", { cache: "no-store" });
+      const data = (await response.json()) as {
+        loggedIn?: boolean;
+        fullName?: string | null;
+        email?: string | null;
+      };
+
+      if (!active || !data.loggedIn) return;
+
+      const parts = (data.fullName ?? "").trim().split(/\s+/).filter(Boolean);
+      const firstName = parts[0] ?? "";
+      const lastName = parts.slice(1).join(" ");
+
+      setForm((current) => ({
+        ...current,
+        firstName: current.firstName || firstName,
+        lastName: current.lastName || lastName,
+        email: current.email || data.email || "",
+      }));
+    }
+
+    void loadStudentDefaults();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
   async function loadSchedule() {
     setLoading(true);
     const response = await fetch("/api/schedule", { cache: "no-store" });
@@ -465,6 +497,7 @@ export function PublicBookingCalendar() {
                 <Input
                   placeholder="Nome"
                   value={form.firstName}
+                  disabled
                   onChange={(event) =>
                     setForm((current) => ({ ...current, firstName: event.target.value }))
                   }
@@ -472,6 +505,7 @@ export function PublicBookingCalendar() {
                 <Input
                   placeholder="Sobrenome"
                   value={form.lastName}
+                  disabled
                   onChange={(event) =>
                     setForm((current) => ({ ...current, lastName: event.target.value }))
                   }
@@ -482,6 +516,7 @@ export function PublicBookingCalendar() {
                   placeholder="E-mail"
                   type="email"
                   value={form.email}
+                  disabled
                   onChange={(event) =>
                     setForm((current) => ({ ...current, email: event.target.value }))
                   }
@@ -495,6 +530,9 @@ export function PublicBookingCalendar() {
                 />
               </div>
               <div>
+                <p className="mb-2 text-xs text-[--foreground-soft]">
+                  Nome, sobrenome e e-mail foram preenchidos com a conta do aluno.
+                </p>
                 <label className="mb-2 flex items-center gap-2 text-sm text-[--foreground-muted]">
                   <CreditCard className="h-4 w-4" /> Forma de pagamento
                 </label>

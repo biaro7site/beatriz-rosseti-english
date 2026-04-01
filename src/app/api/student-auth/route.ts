@@ -88,6 +88,7 @@ export async function GET() {
       ok: true,
       loggedIn: true,
       fullName: authState.fullName,
+      email: authState.email,
       role: resolvedRole,
     });
   }
@@ -96,6 +97,7 @@ export async function GET() {
     ok: true,
     loggedIn: false,
     fullName: null,
+    email: null,
     role: null,
   });
 }

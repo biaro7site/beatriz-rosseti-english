@@ -151,6 +151,39 @@ async function fetchScheduleFromSupabase() {
   };
 }
 
+async function findSlotByStartsAt(
+  startsAt: string,
+  mode: "modern" | "legacy",
+) {
+  const supabase = getSupabaseServerClient();
+
+  if (!supabase) {
+    return null;
+  }
+
+  const baseDate = new Date(startsAt);
+  const from = new Date(baseDate.getTime() - 60 * 1000).toISOString();
+  const to = new Date(baseDate.getTime() + 60 * 1000).toISOString();
+
+  const query =
+    mode === "modern"
+      ? supabase
+          .from("schedule_slots")
+          .select("id, availability_status, starts_at")
+          .gte("starts_at", from)
+          .lte("starts_at", to)
+          .maybeSingle()
+      : supabase
+          .from("schedule_slots")
+          .select("id, starts_at")
+          .gte("starts_at", from)
+          .lte("starts_at", to)
+          .maybeSingle();
+
+  const result = await query;
+  return result.data ?? null;
+}
+
 export async function listSchedule() {
   await cleanupExpiredBookings();
   const snapshot = await fetchScheduleFromSupabase();
@@ -309,44 +342,27 @@ export async function addBooking(input: {
     return createBooking(input);
   }
 
-  const modernSlot = await supabase
-    .from("schedule_slots")
-    .select("id, availability_status")
-    .eq("id", input.slotId)
-    .maybeSingle();
-
-  const slotByStartsAt =
-    !modernSlot.data && input.startsAt
-      ? await supabase
-          .from("schedule_slots")
-          .select("id, availability_status, starts_at")
-          .eq("starts_at", input.startsAt)
-          .maybeSingle()
-      : null;
-
-  const legacySlot =
-    modernSlot.error && !slotByStartsAt?.data
-      ? await supabase.from("schedule_slots").select("id, starts_at").eq("id", input.slotId).maybeSingle()
-      : null;
-
-  const slot = modernSlot.data ?? slotByStartsAt?.data ?? legacySlot?.data ?? null;
+  const schedule = await listSchedule();
+  const slot =
+    schedule.find((item) => item.id === input.slotId) ??
+    schedule.find((item) => item.startsAt === input.startsAt) ??
+    (input.startsAt
+      ? schedule.find(
+          (item) =>
+            Math.abs(new Date(item.startsAt).getTime() - new Date(input.startsAt!).getTime()) <=
+            60 * 1000,
+        )
+      : null);
 
   if (!slot) {
     return { error: "Horário não encontrado." };
   }
 
-  if ("availability_status" in slot && slot.availability_status === "blocked") {
+  if (slot.availabilityStatus === "blocked" || slot.status === "blocked") {
     return { error: "Este horário está indisponível." };
   }
 
-  const existing = await supabase
-    .from("bookings")
-    .select("id, status")
-    .eq("slot_id", slot.id)
-    .in("status", ["processing", "confirmed"])
-    .maybeSingle();
-
-  if (existing.data) {
+  if (slot.booking && (slot.booking.status === "processing" || slot.booking.status === "confirmed")) {
     return { error: "Este horário já foi reservado." };
   }
 

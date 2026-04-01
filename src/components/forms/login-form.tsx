@@ -94,7 +94,9 @@ export function LoginForm() {
           type="button"
           onClick={() => setMode("login")}
           className={`flex-1 rounded-full px-4 py-2 text-sm transition ${
-            mode === "login" ? "bg-white text-[--foreground]" : "text-[--foreground-muted]"
+            mode === "login"
+              ? "border border-[--brand-700] bg-white text-[--brand-700] shadow-sm"
+              : "border border-transparent text-[--foreground-muted]"
           }`}
         >
           {locale === "pt" ? "Entrar" : "Sign in"}
@@ -103,7 +105,9 @@ export function LoginForm() {
           type="button"
           onClick={() => setMode("signup")}
           className={`flex-1 rounded-full px-4 py-2 text-sm transition ${
-            mode === "signup" ? "bg-white text-[--foreground]" : "text-[--foreground-muted]"
+            mode === "signup"
+              ? "border border-[--brand-700] bg-white text-[--brand-700] shadow-sm"
+              : "border border-transparent text-[--foreground-muted]"
           }`}
         >
           {locale === "pt" ? "Cadastrar" : "Create account"}
