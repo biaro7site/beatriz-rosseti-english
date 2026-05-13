@@ -179,10 +179,10 @@ export function LoginForm() {
               : "Sending..."
             : mode === "login"
               ? locale === "pt"
-                ? "Entrar na área do aluno"
+                ? "Acessar conta"
                 : "Enter the student area"
               : locale === "pt"
-                ? "Criar conta de aluno"
+                ? "Criar conta"
                 : "Create student account"}
         </button>
         <p className="text-xs text-[--foreground-soft]">

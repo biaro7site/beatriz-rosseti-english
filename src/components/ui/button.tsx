@@ -11,7 +11,7 @@ const buttonVariants = cva(
         default:
           "bg-[--brand-700] px-5 py-3 text-white shadow-[0_18px_40px_-24px_rgba(17,24,39,0.7)] hover:-translate-y-0.5 hover:bg-[--brand-800] disabled:bg-[--brand-300] disabled:text-white disabled:shadow-none",
         secondary:
-          "border border-[--brand-300] bg-white px-5 py-3 text-[--foreground] shadow-[0_14px_30px_-24px_rgba(15,23,42,0.35)] backdrop-blur hover:-translate-y-0.5 hover:bg-[--surface] disabled:border-[--border] disabled:bg-white/90 disabled:text-[--foreground]",
+          "border border-[--brand-300] bg-[rgba(255,250,245,0.98)] px-5 py-3 text-[--foreground] shadow-[0_16px_36px_-28px_rgba(15,23,42,0.38)] backdrop-blur hover:-translate-y-0.5 hover:border-[--brand-400] hover:bg-[--brand-50] disabled:border-[--brand-200] disabled:bg-[rgba(255,250,245,0.92)] disabled:text-[--foreground-muted]",
         ghost: "px-3 py-2 text-[--foreground-muted] hover:text-[--foreground]",
       },
       size: {
